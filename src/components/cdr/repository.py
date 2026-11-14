@@ -3,6 +3,7 @@ from typing import Any
 
 from src.components.cdr.constants import AGENT_STATUS_EXPR, LEAD_STATUS_EXPR
 from src.components.cdr.models import TalkoCDR
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -51,7 +52,7 @@ class TalkoCDRRepository:
             raise
 
     async def find_all_cdrs_on_the_basis_of_partner_id(
-        self, partner_id: int, offset: int, limit: int, created_at: int | None = None
+        self, partner_id: PartnerId, offset: int, limit: int, created_at: int | None = None
     ) -> list[dict]:
         try:
             async with self.__db_manager.collection(TalkoCDR.CollectionName.TalkoCDR) as collection:

@@ -17,6 +17,7 @@ from src.components.call_management.repository import TalkoCallRepository
 from src.components.call_management.tata_tele.call_service import TalkoTataTeleCallHandler
 from src.components.did_management.constants import TalkoDIDType
 from src.components.did_management.repositories import TalkoDidRepository
+from src.components.common.types import PartnerId
 from src.components.pstn.audio_bridge import TalkoAudioBridge  # noqa: F401 (re-export)
 from src.components.pstn.dto import TalkoCallContext
 from src.components.pstn.providers.base import TalkoAbstractPSTNProvider
@@ -101,7 +102,7 @@ class TalkoPSTNBridgeService:
         except Exception as exc:
             self.__logger.warning(f"[PSTN][DID_CACHE][SET] ERROR did={did_number} error={exc}")
 
-    async def _get_cached_api_key(self, partner_id: int) -> str | None:
+    async def _get_cached_api_key(self, partner_id: PartnerId) -> str | None:
         key = API_KEY_CACHE_KEY.format(partner_id=partner_id)
         try:
             redis = await self._get_redis()
@@ -114,7 +115,7 @@ class TalkoPSTNBridgeService:
             self.__logger.warning(f"[PSTN][API_KEY_CACHE][GET] ERROR partner_id={partner_id} error={exc}")
         return None
 
-    async def _set_cached_api_key(self, partner_id: int, api_key: str) -> None:
+    async def _set_cached_api_key(self, partner_id: PartnerId, api_key: str) -> None:
         key = API_KEY_CACHE_KEY.format(partner_id=partner_id)
         try:
             redis = await self._get_redis()
@@ -132,7 +133,7 @@ class TalkoPSTNBridgeService:
         except Exception as exc:
             self.__logger.warning(f"[PSTN][STREAM_CTX][SET] ERROR stream_sid={stream_sid} error={exc}")
 
-    async def _resolve_partner_api_key(self, partner_id: int) -> str:
+    async def _resolve_partner_api_key(self, partner_id: PartnerId) -> str:
         self.__logger.info(f"[PSTN][API_KEY] Resolving partner_id={partner_id}")
         cached = await self._get_cached_api_key(partner_id)
         if cached:
@@ -209,7 +210,7 @@ class TalkoPSTNBridgeService:
                 raise ValueError(f"No active DID record found for {ctx.did_number}")
 
         did_type: str = did_record.get("did_type", TalkoDIDType.NORMAL.value)
-        partner_id: int = did_record["partner_id"]
+        partner_id: PartnerId = did_record["partner_id"]
         vendor_config_id: str = str(did_record.get("vendor_config_id", ""))
         agent_id: int | None = did_record.get("agent_id")
         agent_bot_id: int | None = did_record.get("agent_bot_id")
@@ -399,11 +400,11 @@ class TalkoPSTNBridgeService:
                     data = {}
                 data = data or {}
                 agent_id = data.get("agent_id")
-                partner_id: int | None = None
+                partner_id: PartnerId | None = None
                 try:
                     raw_partner = data.get("talko_partner_id")
                     if raw_partner is not None and str(raw_partner).strip() != "":
-                        partner_id = int(raw_partner)
+                        partner_id = str(raw_partner)
                 except (TypeError, ValueError):
                     partner_id = None
                 vendor_config_id = data.get("talko_vendor_config_id")

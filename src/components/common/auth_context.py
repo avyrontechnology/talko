@@ -3,6 +3,7 @@ from typing import NamedTuple
 from fastapi import Request
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 
 
 class TalkoCurrentAuthContext(NamedTuple):
@@ -14,7 +15,7 @@ class TalkoCurrentAuthContext(NamedTuple):
     """
 
     user_id: int | None
-    partner_id: int | None
+    partner_id: PartnerId | None
     is_api_key_auth: bool
 
 

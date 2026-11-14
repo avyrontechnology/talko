@@ -8,6 +8,7 @@ from src.components.analytics.dto import TalkoAnalyticsRequest, TalkoAnalyticsRe
 from src.components.analytics.enums import TalkoAnalyticsType
 from src.components.analytics.services import TalkoAnalyticsService
 from src.components.common.constants import TalkoPaginationConstants
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoForbiddenPermissionResponse,
@@ -67,7 +68,7 @@ class TalkoAnalyticsController:
             current_user_detail: dict = request.state.user
             talko_service_logger.debug(f"Current user details: {current_user_detail}")
             current_user_id: int = current_user_detail.get("user_id")
-            partner_id: int = current_user_detail.get("partner_id")
+            partner_id: PartnerId = current_user_detail.get("partner_id")
 
             try:
                 data_dict = json.loads(payload)

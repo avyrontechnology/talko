@@ -2,6 +2,7 @@ from typing import Any
 
 from pydantic import Field
 
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
@@ -12,7 +13,7 @@ class TalkoCDR(TalkoTimestampedModel):
     entity_name: str | None = None  # the name of the lead/contact, if available
 
     # Partner-related identifiers
-    partner_id: int | None = None
+    partner_id: PartnerId | None = None
     vendor_id: str | None = None
     vendor_config_id: str | None = None
     call_id: str | None = None

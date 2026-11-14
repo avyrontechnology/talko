@@ -29,7 +29,7 @@ def test_cdr_create_valid():
         "voice_email": "customer@example.com",
         "dtmf_extension": "1234",
         "queue": "support_queue",
-        "partner_id": 10,
+        "partner_id": "550e8400-e29b-41d4-a716-446655440000",
     }
     cdr = TalkoContract.CDRCreate(**data)
     assert cdr.action == "call"
@@ -54,7 +54,7 @@ def test_cdr_create_valid():
     assert cdr.voice_email == "customer@example.com"
     assert cdr.dtmf_extension == "1234"
     assert cdr.queue == "support_queue"
-    assert cdr.partner_id == 10
+    assert cdr.partner_id == "550e8400-e29b-41d4-a716-446655440000"
 
 
 def test_cdr_create_missing_optional_fields():
@@ -272,7 +272,7 @@ def test_call_log_response_customer_int():
 def test_call_record_history_response_valid():
     """Test CallRecordHistoryResponse with valid data."""
     data = {
-        "partner_id": 10,
+        "partner_id": "550e8400-e29b-41d4-a716-446655440000",
         "agent": 1,
         "lead_id": 123,
         "workspace_id": 20,
@@ -297,7 +297,7 @@ def test_call_record_history_response_valid():
         "call_type": "incoming",
     }
     call_record = TalkoContract.CallRecordHistoryResponse(**data)
-    assert call_record.partner_id == 10
+    assert call_record.partner_id == "550e8400-e29b-41d4-a716-446655440000"
     assert call_record.lead_number == "9999999999"
     assert call_record.total_call_duration == 120
     assert call_record.talk_time == 100

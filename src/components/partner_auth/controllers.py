@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoForbiddenPermissionResponse,
@@ -72,7 +73,7 @@ class TalkoPartnerApiKeyController:
     @inject
     async def list_api_keys(
         request: Request,
-        partner_id: int | None = Query(None),
+        partner_id: PartnerId | None = Query(None),
         partner_api_key_service: TalkoPartnerApiKeyService = Depends(Provide[TalkoContainer.partner_api_key_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ):

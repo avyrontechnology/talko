@@ -3,6 +3,7 @@ from typing import Any
 from bson import ObjectId
 
 from src.components.did_management.services import TalkoDidManagementService
+from src.components.common.types import PLACEHOLDER_PARTNER_ID
 from src.components.vendor.message import INVALID_VENDOR_ID
 from src.components.vendor.repository import TalkoVendorRepository
 from src.components.vendor_config.dto import TalkoContract
@@ -96,7 +97,7 @@ class TalkoVendorConfigService:
                 await self.__did_management_service.assign_did(
                     workspace_id=0,
                     did_number=did_number,
-                    partner_id=0,
+                    partner_id=PLACEHOLDER_PARTNER_ID,
                     vendor_id=str(vendor_id),
                     vendor_config_id=str(config_id),
                 )
@@ -203,7 +204,7 @@ class TalkoVendorConfigService:
                     await self.__did_management_service.assign_did(
                         workspace_id=0,
                         did_number=did_number,
-                        partner_id=0,
+                        partner_id=PLACEHOLDER_PARTNER_ID,
                         vendor_id=str(vendor_id),
                         vendor_config_id=str(object_id),
                     )

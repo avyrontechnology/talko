@@ -3,6 +3,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
 from src.components.pstn.constants import TalkoCallDirection, TalkoPSTNProvider
 
 
@@ -20,7 +21,7 @@ class TalkoCallContext:
     pending_context_found: bool = False
     # Filled after DID lookup
     makunai_agent_id: int | None = None
-    partner_id: int | None = None
+    partner_id: PartnerId | None = None
     vendor_config_id: str | None = None
     # VoiceAI DID agent resolved in Step 2 (Redis-cached engine lookup).
     # Cached here so the fast-path / outbound fast-path / Step 4b / session
@@ -41,7 +42,7 @@ class TalkoCallContext:
 class TalkoCreatePSTNAgentConfigRequest(BaseModel):
     did_number: str
     makunai_agent_id: int
-    partner_id: int
+    partner_id: PartnerId
     phone_number_id: str  # ObjectId as string from API
     vendor_config_id: str
     provider: str = "tata_tele"
@@ -53,7 +54,7 @@ class TalkoPSTNAgentConfigResponse(BaseModel):
     id: str
     did_number: str
     makunai_agent_id: int
-    partner_id: int
+    partner_id: PartnerId
     provider: str
     is_active: bool
     language: str | None = None
@@ -69,4 +70,4 @@ class TalkoCallContextResponse(BaseModel):
     provider: str
     room_name: str | None = None
     makunai_agent_id: int | None = None
-    partner_id: int | None = None
+    partner_id: PartnerId | None = None

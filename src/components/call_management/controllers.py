@@ -9,6 +9,7 @@ from src.components.call_management.dto import TalkoContract
 from src.components.call_management.services import TalkoCallService
 from src.components.common.auth_context import get_current_auth_context
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -51,7 +52,7 @@ class TalkoCallController:
             talko_service_logger.info(f"Received call request: {call_data}")
             auth_ctx = get_current_auth_context(request)
             user_id: int = auth_ctx.user_id  # None when called via API-KEY
-            partner_id: int = auth_ctx.partner_id
+            partner_id: PartnerId = auth_ctx.partner_id
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, initiated call api.")
             call_response: TalkoContract.CallResponse = await call_service.initiate_call(call_data, user_id, partner_id)
             talko_service_logger.info(f"Call initiated successfully: {call_response}")
@@ -104,7 +105,7 @@ class TalkoCallController:
             talko_service_logger.info(f"Received hangup call request: {hangup_data}")
             auth_ctx = get_current_auth_context(request)
             user_id: int | None = auth_ctx.user_id  # None when called via API-KEY
-            partner_id: int = auth_ctx.partner_id
+            partner_id: PartnerId = auth_ctx.partner_id
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, initiated hangup call api.")
             hangup_response: TalkoContract.HangupCallResponse = await call_service.hangup_call(
                 hangup_data.call_id,
@@ -159,7 +160,7 @@ class TalkoCallController:
         try:
             talko_service_logger.info(f"Received call transfer request: {transfer_data}")
             auth_ctx = get_current_auth_context(request)
-            partner_id: int = auth_ctx.partner_id
+            partner_id: PartnerId = auth_ctx.partner_id
             talko_service_logger.info(f"Partner: {partner_id}, initiated call transfer api.")
             await call_service.transfer_call(
                 transfer_data.call_id,
@@ -483,7 +484,7 @@ class TalkoCallController:
         try:
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
             talko_service_logger.info(
                 f"User {user_id} (partner {partner_id}) requested call details - call_id: {call_id}, call_uuid: {call_uuid}, vendor_config_id: {vendor_config_id}"

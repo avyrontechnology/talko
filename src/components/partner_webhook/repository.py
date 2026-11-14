@@ -1,3 +1,4 @@
+from src.components.common.types import PartnerId
 from src.components.partner_webhook.constant import DEFAULT_DELIVERY_ATTEMPTS_LIMIT
 from src.components.partner_webhook.models import (
     TalkoPartnerWebhookConfigModel,
@@ -24,7 +25,7 @@ class TalkoPartnerWebhookRepository:
             self.logger.error(f"Failed to insert partner webhook config: {str(e)}")
             raise
 
-    async def find_config_by_partner_id(self, partner_id: int) -> dict | None:
+    async def find_config_by_partner_id(self, partner_id: PartnerId) -> dict | None:
         try:
             async with self.db_manager.collection(
                 TalkoPartnerWebhookConfigModel.CollectionName.PARTNER_WEBHOOK_CONFIGS
@@ -34,7 +35,7 @@ class TalkoPartnerWebhookRepository:
             self.logger.error(f"Failed to find partner webhook config for partner_id {partner_id}: {str(e)}")
             raise
 
-    async def update_config(self, partner_id: int, update_dict: dict) -> dict:
+    async def update_config(self, partner_id: PartnerId, update_dict: dict) -> dict:
         try:
             async with self.db_manager.collection(
                 TalkoPartnerWebhookConfigModel.CollectionName.PARTNER_WEBHOOK_CONFIGS
@@ -65,7 +66,7 @@ class TalkoPartnerWebhookRepository:
             raise
 
     async def find_delivery_attempts_by_partner_id(
-        self, partner_id: int, limit: int = DEFAULT_DELIVERY_ATTEMPTS_LIMIT
+        self, partner_id: PartnerId, limit: int = DEFAULT_DELIVERY_ATTEMPTS_LIMIT
     ) -> list[dict]:
         try:
             async with self.db_manager.collection(

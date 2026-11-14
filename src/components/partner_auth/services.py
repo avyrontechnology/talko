@@ -2,6 +2,7 @@ from bson import ObjectId
 
 from src.components.partner_auth.dto import TalkoContract
 from src.components.partner_auth.models import TalkoPartnerApiKeyModel
+from src.components.common.types import PartnerId
 from src.components.partner_auth.rate_limiter import TalkoPartnerApiKeyRateLimiter
 from src.components.partner_auth.repository import TalkoPartnerApiKeyRepository
 from src.components.partner_auth.validation import TalkoPartnerApiKeyValidator
@@ -52,7 +53,7 @@ class TalkoPartnerApiKeyService:
             created_at=now,
         )
 
-    async def list_api_keys(self, partner_id: int) -> list[TalkoContract.ApiKeyListItem]:
+    async def list_api_keys(self, partner_id: PartnerId) -> list[TalkoContract.ApiKeyListItem]:
         self.logger.info(f"Listing partner api keys for partner_id: {partner_id}")
         keys = await self.repository.find_all_by_partner_id(partner_id)
         return [self._to_list_item(key) for key in keys]
@@ -93,5 +94,5 @@ class TalkoPartnerApiKeyService:
             "api_key_id": str(api_key["_id"]),
         }
 
-    async def check_rate_limit(self, partner_id: int) -> bool:
+    async def check_rate_limit(self, partner_id: PartnerId) -> bool:
         return await self.rate_limiter.check(partner_id)

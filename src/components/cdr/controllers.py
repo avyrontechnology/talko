@@ -8,6 +8,7 @@ from src.components.cdr.constants import TalkoEntityType
 from src.components.cdr.dto import TalkoContract
 from src.components.cdr.services import TalkoCDRService
 from src.components.common.constants import TalkoCurrentUserMap, TalkoPaginationConstants
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -89,7 +90,7 @@ class TalkoCDRController:
             current_user_data: dict = request.state.user
             talko_service_logger.info(f"Current user data: {current_user_data}, get all cdrs initiated.")
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"User: {user_id}, partner: {partner_id}, limit: {limit}, offset: {offset}, get cdr records api initiated."
             )
@@ -165,7 +166,7 @@ class TalkoCDRController:
             current_user_data: dict = request.state.user
             talko_service_logger.info(f"Current user data: {current_user_data}, get call logs api initiated.")
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
             try:
                 entity_ids_list = TalkoCDRController._parse_id_list_param(entity_ids, "entity_ids")
@@ -274,7 +275,7 @@ class TalkoCDRController:
             current_user_data: dict = request.state.user
             talko_service_logger.info(f"Current user data: {current_user_data}, get call record history initiated.")
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"User: {user_id}, partner: {partner_id}, limit: {limit}, offset: {offset}, payload: {payload}, get call record history initiated."
             )
@@ -347,7 +348,7 @@ class TalkoCDRController:
         try:
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"User: {user_id}, partner: {partner_id}, call_id: {call_id}, set cdr custom fields api initiated. payload: {payload}"
             )

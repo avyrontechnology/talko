@@ -2,6 +2,7 @@ from src.components.partner_config.message import (
     PARTNER_CONFIG_WITH_PARTNER_ID_ALREADY_EXIST,
 )
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 
@@ -28,7 +29,7 @@ class TalkoPartnerConfigValidator:
         self.partner_config_repository = partner_config_repository
 
     async def check_if_already_partner_exist_in_partner_config(
-        self, partner_id: int, client_id: str | None = None
+        self, partner_id: PartnerId, client_id: str | None = None
     ) -> None:
         """
         Validate that no config already exists for this (partner_id, client_id).

@@ -4,6 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel, field_validator
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class CDRCreate(BaseModel):
@@ -31,7 +33,7 @@ class TalkoContract:
         voice_email: str | None = None
         dtmf_extension: str | None = None
         queue: str | None = None
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         lead_id: int | None = None
         entity_type: str | None = None
         entity_id: int | None = None
@@ -53,7 +55,7 @@ class TalkoContract:
         call_actions: list[str]
         call_uuid: str
         hangup_by: str
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         created_at: int | None = None
         updated_at: int | None = None
 
@@ -137,7 +139,7 @@ class TalkoContract:
         call_actions: list[str]
         call_uuid: str
         hangup_by: str
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         created_at: int | None = None
         updated_at: int | None = None
 
@@ -236,7 +238,7 @@ class TalkoContract:
     class CallRecordHistoryResponse(BaseModel):
         """Slimmed-down response model for call record history with limited fields."""
 
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         agent: int | None = None
         lead_id: int | None = None
         entity_type: str | None = None

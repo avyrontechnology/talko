@@ -3,6 +3,7 @@ from typing import Any
 from src.components.analytics.base import TalkoAnalyticsBase
 from src.components.analytics.dto import TalkoAnalyticsResponse
 from src.components.analytics.enums import TalkoAnalyticsType
+from src.components.common.types import PartnerId
 from src.grpc_client.constants import TalkoGrpcServices
 from src.grpc_client.rpc_service_factory import TalkoRPCServiceFactory
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -20,7 +21,7 @@ class TalkoAnalyticsService:
     async def get_analytics(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         analytics_request: dict[str, Any],
         limit: int,
         offset: int,

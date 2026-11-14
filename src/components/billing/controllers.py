@@ -13,6 +13,7 @@ from src.components.common.responses import (
 )
 from src.components.rbac.permission_dependency import TalkoPermissionDependency
 from src.components.rbac.permission_injector import permission_check
+from src.components.common.types import PartnerId
 from src.core.container import TalkoContainer
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -77,7 +78,7 @@ class TalkoBillingController:
     @inject
     async def get_ledger(
         request: Request,
-        partner_id: int = Query(...),
+        partner_id: PartnerId = Query(...),
         client_id: str | None = Query(None),
         billing_service: TalkoBillingService = Depends(Provide[TalkoContainer.billing_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
@@ -95,7 +96,7 @@ class TalkoBillingController:
     @inject
     async def list_transactions(
         request: Request,
-        partner_id: int = Query(...),
+        partner_id: PartnerId = Query(...),
         limit: int = Query(50, ge=1, le=200),
         billing_service: TalkoBillingService = Depends(Provide[TalkoContainer.billing_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),

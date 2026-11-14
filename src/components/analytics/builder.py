@@ -1,4 +1,5 @@
 from src.components.analytics import constants as analytics_constants
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.enums import TalkoUserRoleHierarchy
 
@@ -11,7 +12,7 @@ class TalkoQueryBuilder:
 
     def build_query(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date_ms: int | None,
         end_date_ms: int | None,
         agents: list[int] | None = None,
@@ -37,7 +38,7 @@ class TalkoQueryBuilder:
 
     def build_trend_query(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date_ms: int,
         end_date_ms: int,
         agents: list[int],

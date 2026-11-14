@@ -4,6 +4,7 @@ from bson import ObjectId
 
 from src.components.custom_field.constants import SET
 from src.components.custom_field.models import TalkoCustomFieldDefinition
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -30,7 +31,7 @@ class TalkoCustomFieldRepository:
             self.__logger.error(f"Failed to insert custom field definition: {str(e)}")
             raise
 
-    async def find_by_slug(self, partner_id: int, entity_type: str, field_slug: str) -> dict[str, Any] | None:
+    async def find_by_slug(self, partner_id: PartnerId, entity_type: str, field_slug: str) -> dict[str, Any] | None:
         try:
             async with self.__db_manager.collection(
                 TalkoCustomFieldDefinition.CollectionName.CUSTOM_FIELD_DEFINITIONS
@@ -58,7 +59,7 @@ class TalkoCustomFieldRepository:
 
     async def find_all(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         entity_type: str,
         include_inactive: bool = False,
     ) -> list[dict[str, Any]]:

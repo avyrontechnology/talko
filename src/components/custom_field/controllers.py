@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -39,7 +40,7 @@ class TalkoCustomFieldController:
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
         try:
             current_user_data: dict = request.state.user
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"Partner: {partner_id}, create custom field api initiated. data: {field_data}")
             created_field: TalkoContract.CustomFieldCreationUpdationResponse = (
                 await custom_field_service.create_custom_field(partner_id, field_data)
@@ -66,7 +67,7 @@ class TalkoCustomFieldController:
     ) -> list[TalkoContract.CustomFieldResponse]:
         try:
             current_user_data: dict = request.state.user
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"Partner: {partner_id}, entity_type: {entity_type}, get custom fields api initiated."
             )
@@ -90,7 +91,7 @@ class TalkoCustomFieldController:
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
         try:
             current_user_data: dict = request.state.user
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"Partner: {partner_id}, update custom field {field_id} api initiated. data: {update_data}"
             )
@@ -117,7 +118,7 @@ class TalkoCustomFieldController:
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
         try:
             current_user_data: dict = request.state.user
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"Partner: {partner_id}, delete custom field {field_id} api initiated.")
             deleted_field: TalkoContract.CustomFieldCreationUpdationResponse = (
                 await custom_field_service.delete_custom_field(partner_id, field_id)

@@ -1,3 +1,4 @@
+from src.components.common.types import PartnerId
 from src.components.partner_config.models import TalkoPartnerConfigModel
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -87,7 +88,7 @@ class TalkoPartnerConfigRepository:
             raise
 
     async def find_partner_config_by_partner_and_client(
-        self, partner_id: int, client_id: str | None
+        self, partner_id: PartnerId, client_id: str | None
     ) -> dict | None:
         try:
             async with self.db_manager.collection(TalkoPartnerConfigModel.CollectionName.PARTNER_CONFIG) as collection:

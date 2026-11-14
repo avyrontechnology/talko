@@ -10,6 +10,7 @@ from src.components.did_management.constants import (
     TalkoDIDType,
 )
 from src.components.did_management.models import TalkoDidHistoryModel, TalkoPhoneNumberManagement
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
@@ -69,7 +70,7 @@ class TalkoDidRepository:
             self.__logger.error(f"Failed to insert DID history: {str(e)}")
             raise
 
-    async def find_did_attendance(self, did_number: str, partner_id: int) -> dict[str, Any] | None:
+    async def find_did_attendance(self, did_number: str, partner_id: PartnerId) -> dict[str, Any] | None:
         """
         Find a DID attendance record by DID number and parlast_10tner ID.
 
@@ -92,7 +93,7 @@ class TalkoDidRepository:
             self.__logger.error(f"Failed to find DID attendance: {str(e)}")
             raise
 
-    async def delete_did_default_attendance(self, did_number: str, partner_id: int) -> bool:
+    async def delete_did_default_attendance(self, did_number: str, partner_id: PartnerId) -> bool:
         """
         Delete a DID default attendance record by DID number and partner ID.
 
@@ -117,7 +118,7 @@ class TalkoDidRepository:
             raise
 
     async def update_did_history(
-        self, did_number: str, partner_id: int, update_dict: dict[str, Any]
+        self, did_number: str, partner_id: PartnerId, update_dict: dict[str, Any]
     ) -> dict[str, Any] | None:
         """
         Update a DID history record by DID number and partner ID.
@@ -166,7 +167,7 @@ class TalkoDidRepository:
                 cursor: AsyncGenerator[dict[str, Any], None] = collection.find(
                     {
                         "vendor_id": vendor_id,
-                        "partner_id": {"$ne": 0},
+                        "partner_id": {"$ne": PLACEHOLDER_PARTNER_ID},
                         "did_type": TalkoDIDType.NORMAL.value,
                         "is_active": True,
                     }
@@ -199,7 +200,7 @@ class TalkoDidRepository:
                 cursor: AsyncGenerator[dict[str, Any], None] = collection.find(
                     {
                         "vendor_id": vendor_id,
-                        "partner_id": 0,
+                        "partner_id": PLACEHOLDER_PARTNER_ID,
                         "vendor_config_id": vendor_config_id,
                         "status": TalkoDIDStatus.AVAILABLE.value,
                         "did_type": TalkoDIDType.NORMAL.value,
@@ -245,7 +246,7 @@ class TalkoDidRepository:
             raise
 
     async def update_did_attendance(
-        self, did_number: str, partner_id: int, update_data: dict[str, Any]
+        self, did_number: str, partner_id: PartnerId, update_data: dict[str, Any]
     ) -> dict[str, Any] | None:
         """
         Update a DID attendance record by DID number and assign to a partner.
@@ -269,11 +270,11 @@ class TalkoDidRepository:
             # callers racing for the same DID.
             async with self.__db_manager.connect() as db:
                 collection = db[TalkoPhoneNumberManagement.CollectionName.PHONE_NUMBER_MANAGEMENT]
-                query = {"did_number": did_number, "partner_id": 0}
+                query = {"did_number": did_number, "partner_id": PLACEHOLDER_PARTNER_ID}
                 self.__logger.debug(f"Executing initial query: {query}")
                 existing_did: dict[str, Any] | None = await collection.find_one(query)
                 if not existing_did:
-                    self.__logger.warning(f"DID {did_number} not available (partner_id != 0)")
+                    self.__logger.warning(f"DID {did_number} not available (partner_id != placeholder)")
                     return None
 
                 update_query: dict[str, Any] = {"did_number": did_number}
@@ -292,7 +293,7 @@ class TalkoDidRepository:
             self.__logger.error(f"Unexpected error updating DID {did_number}: {str(e)}")
             raise
 
-    async def get_dids_by_partner_and_vendor(self, partner_id: int, vendor_id: ObjectId) -> list[str]:
+    async def get_dids_by_partner_and_vendor(self, partner_id: PartnerId, vendor_id: ObjectId) -> list[str]:
         """
         Fetch all DIDs assigned to a specific partner and vendor.
 
@@ -328,7 +329,7 @@ class TalkoDidRepository:
 
     async def get_dids_by_partner_workspace_and_vendor(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         vendor_id: ObjectId,
         vendor_config_id: ObjectId | None = None,
@@ -377,7 +378,7 @@ class TalkoDidRepository:
             raise
 
     async def get_dids_by_partner_agent_workspace_and_vendor(
-        self, partner_id: int, user_id: int, workspace_id: int, vendor_id: ObjectId
+        self, partner_id: PartnerId, user_id: int, workspace_id: int, vendor_id: ObjectId
     ) -> list[str]:
         """
         Fetch all DIDs for a specific partner, agent, workspace, and vendor.
@@ -420,7 +421,7 @@ class TalkoDidRepository:
             )
             raise
 
-    async def get_did_by_number(self, call_to_number: str, partner_id: int | None = None) -> dict | None:
+    async def get_did_by_number(self, call_to_number: str, partner_id: PartnerId | None = None) -> dict | None:
         """
         Retrieve a DID record by the last 10 digits of the phone number.
 
@@ -515,7 +516,7 @@ class TalkoDidRepository:
             self.__logger.error(f"Failed to fetch instance_id for DIDs {did_numbers}: {str(e)}")
             raise
 
-    async def unassign_did_to_partner(self, did_number: str, partner_id: int) -> int:
+    async def unassign_did_to_partner(self, did_number: str, partner_id: PartnerId) -> int:
         """
         Unassigns a DID from a partner by setting partner_id to 0.
 
@@ -531,7 +532,7 @@ class TalkoDidRepository:
                     {"did_number": did_number},
                     {
                         "$set": {
-                            "partner_id": 0,
+                            "partner_id": PLACEHOLDER_PARTNER_ID,
                             "agent_id": None,
                             "workspace_id": None,
                         }
@@ -550,7 +551,7 @@ class TalkoDidRepository:
             raise
 
     async def update_did_status(
-        self, did_number: str, partner_id: int, update_data: dict[str, Any]
+        self, did_number: str, partner_id: PartnerId, update_data: dict[str, Any]
     ) -> dict[str, Any] | None:
         """
         Update a DID attendance record by DID number and assign to a partner.
@@ -582,7 +583,7 @@ class TalkoDidRepository:
                 self.__logger.debug(f"Executing initial query: {query}")
                 existing_did: dict[str, Any] | None = await collection.find_one(query)
                 if not existing_did:
-                    self.__logger.warning(f"DID {did_number} not available (partner_id != 0)")
+                    self.__logger.warning(f"DID {did_number} not available (partner_id != placeholder)")
                     return None
 
                 update_query = {"did_number": did_number}
@@ -637,7 +638,7 @@ class TalkoDidRepository:
 
     async def get_dids_by_partner(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         user_id: int | None = None,
         workspace_id: int | None = None,
         vendor_id: ObjectId | None = None,
@@ -710,7 +711,7 @@ class TalkoDidRepository:
 
     async def get_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_bot_id: int | None = None,
     ) -> list[dict[str, Any]]:
         """
@@ -737,7 +738,7 @@ class TalkoDidRepository:
 
     async def get_mapped_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_bot_id: int,
     ) -> list[dict[str, Any]]:
         """
@@ -764,11 +765,11 @@ class TalkoDidRepository:
 
     async def get_available_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
     ) -> list[str]:
         """
         Fetch all available ai_agent DIDs for a specific partner.
-        A DID is considered free if partner_id == 0 and status == AVAILABLE.
+        A DID is considered free if partner_id == PLACEHOLDER_PARTNER_ID and status == AVAILABLE.
         """
         try:
             self.__logger.info(f"Fetching available ai_agent DIDs for partner_id={partner_id}")
@@ -793,14 +794,14 @@ class TalkoDidRepository:
     async def update_did_values(
         self,
         did_number: str,
-        partner_id: int | None = None,
+        partner_id: PartnerId | None = None,
         update_data: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """
         Flexible DID update method.
 
         - If partner_id is provided in update_data or as parameter → search using that partner_id.
-        - Otherwise (new assignment case) → search with partner_id = 0.
+        - Otherwise (new assignment case) → search with partner_id = PLACEHOLDER_PARTNER_ID.
         """
         if update_data is None:
             update_data = {}
@@ -906,7 +907,7 @@ class TalkoDidRepository:
             raise
 
     async def find_internal_by_parent(
-        self, parent_did_number: str, partner_id: int | None = None
+        self, parent_did_number: str, partner_id: PartnerId | None = None
     ) -> list[dict[str, Any]]:
         """List INTERNAL DIDs provisioned from a given EXTERNAL parent."""
         try:

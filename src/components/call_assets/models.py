@@ -2,6 +2,7 @@ import uuid
 
 from pydantic import ConfigDict, Field
 
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
@@ -11,7 +12,7 @@ class TalkoAssetsModel(TalkoTimestampedModel):
 
     Attributes:
         unique_id (str): A unique identifier (UUID) for the digital asset.
-        partner_id (int): The ID of the partner associated with the asset.
+        partner_id (PartnerId): The ID of the partner associated with the asset.
         version (int): The version number of the digital asset.
         asset_type (TalkoDigitalAssetEnum): The type of the asset, determined by the `TalkoDigitalAssetEnum` enum.
         additional_info (dict, optional): Metadata or additional properties associated with the asset.
@@ -28,7 +29,7 @@ class TalkoAssetsModel(TalkoTimestampedModel):
         default_factory=lambda: str(uuid.uuid4()),
         description="FilePath for the asset",
     )
-    partner_id: int
+    partner_id: PartnerId
     version: int
     asset_type: str
     additional_info: dict | None = None

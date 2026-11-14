@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class ClientCreate(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         name: str
         contact_name: str | None = None
         email: str | None = None
@@ -24,7 +26,7 @@ class TalkoContract:
 
     class ClientResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         name: str
         contact_name: str | None = None
         email: str | None = None

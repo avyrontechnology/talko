@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -36,7 +37,7 @@ class TalkoVendorController:
             talko_service_logger.info(f"Received vendor data: {vendor_data}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, create vendor api initiated")
             created_vendor: TalkoContract.VendorResponse = await vendor_service.create_vendor(vendor_data)
             talko_service_logger.info(f"Vendor created successfully: {created_vendor}.")
@@ -57,7 +58,7 @@ class TalkoVendorController:
             talko_service_logger.info("Get all vendor data.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, get all vendors data api initiated.")
             vendors: list[TalkoContract.GetAllVendorData] = await vendor_service.get_vendors()
             talko_service_logger.info(f"Retrieved {len(vendors)} vendors.")
@@ -79,7 +80,7 @@ class TalkoVendorController:
             talko_service_logger.info(f"Retrieving vendor with ID: {vendor_id}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, get vendor by id api initiated.")
             vendor: TalkoContract.GetVendorDataOnTheBasisOfId = await vendor_service.get_vendor_by_id(vendor_id)
             talko_service_logger.info(f"Vendor retrieved successfully: {vendor}.")
@@ -107,7 +108,7 @@ class TalkoVendorController:
             talko_service_logger.info(f"Activating vendor with ID: {vendor_id}")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, activate vendor api initiated.")
             updated_vendor: TalkoContract.VendorResponse = await vendor_service.activate_vendor(vendor_id)
             talko_service_logger.info(f"Vendor activated successfully: {updated_vendor}")
@@ -138,7 +139,7 @@ class TalkoVendorController:
             talko_service_logger.info(f"Deactivating vendor with ID: {vendor_id}")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, deactivate vendor api initiated.")
             updated_vendor: TalkoContract.VendorResponse = await vendor_service.deactivate_vendor(vendor_id)
             talko_service_logger.info(f"Vendor deactivated successfully: {updated_vendor}")

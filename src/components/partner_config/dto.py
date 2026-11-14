@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class PartnerConfigCreate(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         client_id: str | None = None
         vendor_id: str
         vendor_config_id: str
@@ -48,7 +50,7 @@ class TalkoContract:
         # defaults Pydantic v2 treats Optional-without-default as REQUIRED
         # and a single legacy doc 500s the entire list endpoint.
         id: str
-        partner_id: int
+        partner_id: PartnerId
         client_id: str | None = None
         vendor_id: str
         ai_vendor_config_id: str | None = None

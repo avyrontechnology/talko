@@ -3,9 +3,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.components.call_agent_map.repository import TalkoAgentMappingRepository
-from src.components.call_management.constant import ORDERBY, SIMULTANEOUS
 from src.components.call_management.enums import TalkoInboundType
+from src.components.call_management.constant import ORDERBY, SIMULTANEOUS
 from src.components.cdr.entity_fields import derive_entity_fields
+from src.components.common.types import PartnerId
 
 
 @dataclass
@@ -48,7 +49,7 @@ class TalkoAgentDialPlanResolver:
 
     async def resolve_for_single_agent(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         agent_id: int,
         fallback_agent_number: str | None = None,
@@ -128,7 +129,7 @@ class TalkoAgentDialPlanResolver:
         self,
         customer_number: str,
         call_to_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         vendor_id: str | None = None,
         vendor_config_id: str | None = None,
@@ -228,7 +229,7 @@ class TalkoAgentDialPlanResolver:
 
     async def _resolve_single_assigned_agent(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         agent_id: int,
         reassign_inactive_agent: bool = False,
@@ -293,7 +294,7 @@ class TalkoAgentDialPlanResolver:
 
     async def _resolve_all_workspace_agents(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         enable_inbound_round_robin: bool = False,
         inbound_round_robin_index: int = 0,
@@ -452,7 +453,7 @@ class TalkoAgentDialPlanResolver:
 
         return resolved_status != self.ACTIVE_STATUS
 
-    async def _board_number(self, partner_id: int, workspace_id: int, agent_id: int) -> str | None:
+    async def _board_number(self, partner_id: PartnerId, workspace_id: int, agent_id: int) -> str | None:
         """Board number for an agent from Talko's own mappings (None if unknown)."""
         try:
             agents = await self.__agent_mapping_repo.get_agents_by_workspace_id_and_partner_id(
@@ -467,7 +468,7 @@ class TalkoAgentDialPlanResolver:
 
     async def _reassign_to_active_agent(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         current_agent_id: int,
         customer_number: str | None,
@@ -512,7 +513,7 @@ class TalkoAgentDialPlanResolver:
     async def _notify_maglo_reassignment(
         self,
         customer_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         new_agent_id: int,
     ) -> int | None:
@@ -548,7 +549,7 @@ class TalkoAgentDialPlanResolver:
     async def _get_or_create_lead(
         self,
         customer_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
     ) -> tuple[int | None, str | None, int | None]:
         """Maglo integration removed — no external lead store exists.
@@ -559,7 +560,7 @@ class TalkoAgentDialPlanResolver:
         return None, None, None
 
     async def _get_cloud_phonic_info(
-        self, partner_id: int, workspace_id: int, agent_id: int
+        self, partner_id: PartnerId, workspace_id: int, agent_id: int
     ) -> tuple[bool, str | None, int | None, str | None, str | None]:
         """Maglo integration removed — cloud-phonic lookup unavailable.
 

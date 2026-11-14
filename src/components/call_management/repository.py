@@ -5,6 +5,7 @@ from bson import ObjectId
 from pymongo.results import InsertOneResult, UpdateResult
 
 from src.components.cdr.models import TalkoCDR
+from src.components.common.types import PartnerId
 from src.components.partner_config.models import TalkoPartnerConfigModel
 from src.components.vendor.models import TalkoVendorModel
 from src.components.vendor_config.models import TalkoVendorConfigModel
@@ -60,7 +61,7 @@ class TalkoCallRepository:
             self.__logger.error(f"Failed to retrieve vendor config for vendor_id {vendor_id}: {str(e)}")
             raise
 
-    async def get_partner_config_by_partner_id(self, partner_id: int) -> dict[str, Any] | None:
+    async def get_partner_config_by_partner_id(self, partner_id: PartnerId) -> dict[str, Any] | None:
         """
         Retrieve partner config by partner_id.
 
@@ -80,7 +81,7 @@ class TalkoCallRepository:
             raise
 
     async def update_partner_config_did_indices(
-        self, partner_id: int, did_indices: dict[str | int, int], updated_at: int
+        self, partner_id: PartnerId, did_indices: dict[str | int, int], updated_at: int
     ) -> dict[str, Any] | None:
         """
         Update DID indices in partner config.
@@ -122,7 +123,7 @@ class TalkoCallRepository:
             raise
 
     async def update_partner_config_inbound_round_robin_index(
-        self, partner_id: int, inbound_round_robin_index: int, updated_at: int
+        self, partner_id: PartnerId, inbound_round_robin_index: int, updated_at: int
     ) -> dict[str, Any] | None:
         """
         Update the inbound round-robin agent ringing cursor in partner config.

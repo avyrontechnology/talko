@@ -2,6 +2,7 @@ import json
 from typing import Any
 
 from src.components.cache.redis_client import get_redis_client
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.components.inbound_call_events.publisher import TalkoInboundCallEventPublisher
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -53,7 +54,7 @@ class TalkoSupervisionService:
     async def start_supervise(
         self,
         call_id: str,
-        partner_id: int,
+        partner_id: PartnerId,
         supervisor_id: str,
         mode: str,
         room_name: str | None = None,
@@ -94,7 +95,7 @@ class TalkoSupervisionService:
                 self.__logger.error(f"Failed to publish supervisor invite: {e}")
         return session
 
-    async def stop_supervise(self, call_id: str, partner_id: int = 0) -> dict[str, Any]:
+    async def stop_supervise(self, call_id: str, partner_id: PartnerId = PLACEHOLDER_PARTNER_ID) -> dict[str, Any]:
         redis = await get_redis_client()
         key = self._supervise_key(call_id)
         raw = await redis.get(key)
@@ -107,7 +108,7 @@ class TalkoSupervisionService:
             try:
                 await self.__publisher.publish_supervisor_event(
                     event=SUPERVISOR_LEAVE_EVENT,
-                    partner_id=partner_id or session.get("partner_id", 0),
+                    partner_id=partner_id or session.get("partner_id", PLACEHOLDER_PARTNER_ID),
                     call_id=call_id,
                     supervisor_id=session.get("supervisor_id", ""),
                     mode=session.get("mode", ""),
@@ -125,7 +126,7 @@ class TalkoSupervisionService:
             return None
         return json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
 
-    async def start_attended(self, call_id: str, partner_id: int, target_number: str) -> dict[str, Any]:
+    async def start_attended(self, call_id: str, partner_id: PartnerId, target_number: str) -> dict[str, Any]:
         """Stage 1 of warm transfer: park intent + consult leg metadata."""
         if not call_id or not target_number:
             raise TalkoBadRequestError("call_id and target_number are required")
@@ -158,7 +159,7 @@ class TalkoSupervisionService:
                 self.__logger.error(f"Failed to publish attended event: {e}")
         return staged
 
-    async def complete_attended(self, call_id: str, partner_id: int = 0) -> dict[str, Any]:
+    async def complete_attended(self, call_id: str, partner_id: PartnerId = PLACEHOLDER_PARTNER_ID) -> dict[str, Any]:
         """Stage 2 of warm transfer: caller completes → blind-transfer leg runs."""
         redis = await get_redis_client()
         key = self._attended_key(call_id)
@@ -173,7 +174,7 @@ class TalkoSupervisionService:
             try:
                 await self.__publisher.publish_supervisor_event(
                     event=ATTENDED_EVENT,
-                    partner_id=partner_id or staged.get("partner_id", 0),
+                    partner_id=partner_id or staged.get("partner_id", PLACEHOLDER_PARTNER_ID),
                     call_id=call_id,
                     supervisor_id="",
                     mode="completed",

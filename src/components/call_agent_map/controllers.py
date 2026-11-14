@@ -17,6 +17,7 @@ from src.components.common.responses import (
 )
 from src.components.rbac.permission_dependency import TalkoPermissionDependency
 from src.components.rbac.permission_injector import permission_check
+from src.components.common.types import PartnerId
 from src.core.container import TalkoContainer
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -140,7 +141,7 @@ class TalkoCallAgentMappingController:
     async def get_agents_by_workspace(
         request: Request,
         workspace_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         call_agent_service: TalkoAgentMappingService = Depends(Provide[TalkoContainer.call_agent_mapping_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ) -> list[TalkoContract.AgentWorkspaceMappingResponse]:
@@ -177,7 +178,7 @@ class TalkoCallAgentMappingController:
     )
     @inject
     async def update_agent_workspace_mapping_status(
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         is_active: bool,
         call_agent_service: TalkoAgentMappingService = Depends(Provide[TalkoContainer.call_agent_mapping_service]),

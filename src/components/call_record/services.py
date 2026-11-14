@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from src.components.call_record.dto import TalkoContract
 from src.components.call_record.models import TalkoCallRecordModel
 from src.components.call_record.repositories import TalkoCallRecordRepository
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 
@@ -12,7 +13,7 @@ class TalkoCallRecordService:
         self.__logger = logger
 
     async def create_call_record(
-        self, data: TalkoContract.CreateCallRecordReq, partner_id: int, user_id: int
+        self, data: TalkoContract.CreateCallRecordReq, partner_id: PartnerId, user_id: int
     ) -> TalkoContract.CreateCallRecordResp:
         try:
             self.__logger.info(f"Started adding call recod: {data}")
@@ -32,7 +33,7 @@ class TalkoCallRecordService:
             self.__logger.error(f"Error creating call record: {e}")
             raise e
 
-    async def get_call_record(self, record_id: str, partner_id: int) -> TalkoCallRecordModel | None:
+    async def get_call_record(self, record_id: str, partner_id: PartnerId) -> TalkoCallRecordModel | None:
         try:
             self.__logger.info(f"Fetching call record for record_id: {record_id}")
             data = await self.__call_record_repo.get_call_record(record_id, partner_id)
@@ -42,7 +43,7 @@ class TalkoCallRecordService:
             self.__logger.error(f"Error fetching call record: {e}")
             raise e
 
-    async def get_all_call_records(self, partner_id: int) -> list[TalkoCallRecordModel]:
+    async def get_all_call_records(self, partner_id: PartnerId) -> list[TalkoCallRecordModel]:
         try:
             self.__logger.info(f"Getting all call record of partner_id: {partner_id}")
             records = await self.__call_record_repo.get_all_call_records(partner_id)
@@ -53,7 +54,7 @@ class TalkoCallRecordService:
             raise e
 
     async def update_call_record(
-        self, record_id: str, partner_id: int, data: TalkoContract.UpdateCallRecordReq
+        self, record_id: str, partner_id: PartnerId, data: TalkoContract.UpdateCallRecordReq
     ) -> TalkoContract.UpdateCallRecordResp:
         try:
             self.__logger.info(f"Updatind call record of record_id: {record_id}")
@@ -68,7 +69,7 @@ class TalkoCallRecordService:
             self.__logger.error(f"Error updating call record: {e}")
             raise e
 
-    async def delete_call_record(self, record_id: str, partner_id: int):
+    async def delete_call_record(self, record_id: str, partner_id: PartnerId):
         try:
             self.__logger.info(f"Deleting call record of record_id: {record_id}")
             if not await self.__call_record_repo.is_call_record_exist(record_id, partner_id):

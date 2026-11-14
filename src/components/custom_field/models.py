@@ -1,3 +1,4 @@
+from src.components.common.types import PartnerId
 from src.components.custom_field.constants import (
     TalkoCustomFieldDataType,
     TalkoCustomFieldEntityType,
@@ -6,7 +7,7 @@ from src.utils.timestamped_model import TalkoTimestampedModel
 
 
 class TalkoCustomFieldDefinition(TalkoTimestampedModel):
-    partner_id: int
+    partner_id: PartnerId
     entity_type: TalkoCustomFieldEntityType
     field_name: str
     field_slug: str

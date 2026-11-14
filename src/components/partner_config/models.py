@@ -3,12 +3,13 @@ from typing import Any
 from bson import ObjectId
 from pydantic import ConfigDict, Field, model_validator
 
+from src.components.common.types import PartnerId
 from src.utils.enums import TalkoRingType
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
 class TalkoPartnerConfigModel(TalkoTimestampedModel):
-    partner_id: int | None = None  # ID of the partner
+    partner_id: PartnerId | None = None  # ID of the partner
     client_id: str | None = None  # Optional client (sub-account) ID; None = partner-level default
     is_active: bool  # Active status
     vendor_id: ObjectId  # Associated vendor ID

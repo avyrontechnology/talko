@@ -2,12 +2,14 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class DidDefaultAttendanceCreate(BaseModel):
         workspace_id: int
         did_number: str
-        partner_id: int
+        partner_id: PartnerId
         vendor_id: str
         agent_id: int | None = None
         assign_date: int | None = None
@@ -15,7 +17,7 @@ class TalkoContract:
 
     class DidHistoryCreate(BaseModel):
         did_number: str
-        partner_id: int
+        partner_id: PartnerId
         vendor_id: str
         agent_id: int | None = None
         assign_date: int
@@ -25,7 +27,7 @@ class TalkoContract:
     class DIDResponse(BaseModel):
         workspace_id: int
         did_number: str
-        partner_id: int
+        partner_id: PartnerId
         vendor_id: str
         agent_id: int | None = None
         assign_date: int | None = None
@@ -66,7 +68,7 @@ class TalkoContract:
     class DIDListItem(BaseModel):
         did_number: str
         status: str
-        partner_id: int
+        partner_id: PartnerId
         workspace_id: int | None = None
         agent_id: int | None = None
         vendor_id: str  # as string for response
@@ -112,7 +114,7 @@ class TalkoContract:
         metadata: dict = {}
 
     class AssignAIAgentDIDRequest(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         # Optional: 0 / omitted means VoiceAI/engine-routed (partner-only).
         # Talko stores did_number -> partner_id with agent_bot_id=0; the agent
         # lives in the engine Numbers UI and is resolved per call. makun-ai
@@ -121,16 +123,16 @@ class TalkoContract:
         did_number: str | None = None  # auto-pick first available
 
     class ReleaseAIAgentDIDRequest(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         agent_bot_id: int
 
     class ClaimCampaignDIDRequest(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         did_number: str
         agent_bot_id: int
 
     class ReleaseCampaignDIDRequest(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         did_number: str
         agent_bot_id: int
 
@@ -142,7 +144,7 @@ class TalkoContract:
 
     class InternalDIDProvisionRequest(BaseModel):
         parent_did_number: str
-        partner_id: int
+        partner_id: PartnerId
         workspace_id: int | None = None
         agent_id: int | None = None
         vendor_config_id: str | None = None
@@ -150,7 +152,7 @@ class TalkoContract:
     class MapExternalInternalRequest(BaseModel):
         external_did_number: str
         internal_did_number: str
-        partner_id: int
+        partner_id: PartnerId
 
     class PoolUtilizationItem(BaseModel):
         did_layer: str

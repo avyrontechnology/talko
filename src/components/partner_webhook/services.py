@@ -14,6 +14,7 @@ from src.components.partner_webhook.dto import TalkoContract
 from src.components.partner_webhook.message import PARTNER_WEBHOOK_CONFIG_NOT_FOUND
 from src.components.partner_webhook.models import TalkoPartnerWebhookConfigModel
 from src.components.partner_webhook.repository import TalkoPartnerWebhookRepository
+from src.components.common.types import PartnerId
 from src.components.partner_webhook.signing import TalkoWebhookSigner
 from src.components.partner_webhook.validation import TalkoPartnerWebhookValidator
 from src.exceptions import TalkoResourceNotFound
@@ -69,7 +70,7 @@ class TalkoPartnerWebhookService:
         )
 
     async def update_webhook_config(
-        self, partner_id: int, data: TalkoContract.WebhookConfigUpdate
+        self, partner_id: PartnerId, data: TalkoContract.WebhookConfigUpdate
     ) -> TalkoContract.WebhookConfigResponse:
         self.logger.info(f"Updating webhook config for partner_id: {partner_id}")
         if data.url is not None:
@@ -80,14 +81,14 @@ class TalkoPartnerWebhookService:
         updated = await self.repository.update_config(partner_id, update_dict)
         return self.__to_response(updated)
 
-    async def get_webhook_config(self, partner_id: int) -> TalkoContract.WebhookConfigResponse:
+    async def get_webhook_config(self, partner_id: PartnerId) -> TalkoContract.WebhookConfigResponse:
         config = await self.repository.find_config_by_partner_id(partner_id)
         if not config:
             raise TalkoResourceNotFound(PARTNER_WEBHOOK_CONFIG_NOT_FOUND)
         return self.__to_response(config)
 
     async def list_delivery_attempts(
-        self, partner_id: int, limit: int = DEFAULT_DELIVERY_ATTEMPTS_LIMIT
+        self, partner_id: PartnerId, limit: int = DEFAULT_DELIVERY_ATTEMPTS_LIMIT
     ) -> list[TalkoContract.DeliveryAttemptResponse]:
         attempts = await self.repository.find_delivery_attempts_by_partner_id(partner_id, limit)
         return [
@@ -107,7 +108,7 @@ class TalkoPartnerWebhookService:
             for attempt in attempts
         ]
 
-    async def get_active_config_for_delivery(self, partner_id: int) -> dict | None:
+    async def get_active_config_for_delivery(self, partner_id: PartnerId) -> dict | None:
         config = await self.repository.find_config_by_partner_id(partner_id)
         if not config or not config.get("is_active"):
             return None
@@ -115,7 +116,7 @@ class TalkoPartnerWebhookService:
 
     async def deliver_event(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         event_type: str,
         event_id: str,
         payload: dict[str, Any],
@@ -189,7 +190,7 @@ class TalkoPartnerWebhookService:
 
     async def log_delivery_attempt(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         event_type: str,
         event_id: str,
         url: str,

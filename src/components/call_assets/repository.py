@@ -6,6 +6,7 @@ from pymongo.results import InsertOneResult
 
 from src.components.call_assets.messages import DUPLICATE_ASSET_INSERTION
 from src.components.call_assets.models import TalkoAssetsModel
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.exceptions import TalkoDuplicateResourceError
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -23,7 +24,7 @@ class TalkoAssetRepository:
         self.__db_manager: TalkoDocDatabaseSessionManager = db_manager
         self.__logger: TalkoServiceLogger = logger
 
-    async def get_digital_asset_by_partner_id(self, partner_id: int, asset_type: str) -> dict | None:
+    async def get_digital_asset_by_partner_id(self, partner_id: PartnerId, asset_type: str) -> dict | None:
         """
         Fetch a digital asset by its partner ID and type.
 
@@ -80,7 +81,7 @@ class TalkoAssetRepository:
 
     async def create_digital_asset(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         asset_type: str,
         file_name: str,
         user_id: int,

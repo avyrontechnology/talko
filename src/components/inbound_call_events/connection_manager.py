@@ -7,6 +7,7 @@ from fastapi import WebSocket
 from starlette_context import request_cycle_context
 
 from src.components.inbound_call_events.constants import INBOUND_CALL_EVENTS_CHANNEL
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 SEND_TIMEOUT_SECONDS = 5
@@ -40,13 +41,13 @@ class TalkoInboundCallEventBroker:
         self.__connections: dict[int, set[WebSocket]] = defaultdict(set)
         self.__listener_task: asyncio.Task | None = None
 
-    async def register(self, partner_id: int, websocket: WebSocket) -> None:
+    async def register(self, partner_id: PartnerId, websocket: WebSocket) -> None:
         self.__connections[partner_id].add(websocket)
         self.__logger.info(
             f"Registered inbound call ws for partner {partner_id} (active={len(self.__connections[partner_id])})"
         )
 
-    def unregister(self, partner_id: int, websocket: WebSocket) -> None:
+    def unregister(self, partner_id: PartnerId, websocket: WebSocket) -> None:
         self.__connections.get(partner_id, set()).discard(websocket)
 
     async def publish(self, data: dict[str, Any]) -> None:
@@ -92,7 +93,7 @@ class TalkoInboundCallEventBroker:
 
         await asyncio.gather(*(self.__send(partner_id, websocket, data) for websocket in sockets))
 
-    async def __send(self, partner_id: int, websocket: WebSocket, data: dict[str, Any]) -> None:
+    async def __send(self, partner_id: PartnerId, websocket: WebSocket, data: dict[str, Any]) -> None:
         try:
             # TalkoContextMiddleware wraps every websocket's send() to attach a
             # request-id, which reads starlette_context's ContextVar. This

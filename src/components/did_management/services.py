@@ -11,6 +11,7 @@ from src.components.did_management.constants import (
 )
 from src.components.did_management.dto import TalkoContract
 from src.components.did_management.helpers import TalkoDidStatusUpdateHelper
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.components.did_management.messages import (
     DID_ALREADY_MAPPED,
     DID_ASSIGNMENT_SUCCESS,
@@ -56,7 +57,7 @@ class TalkoDidManagementService:
         self,
         workspace_id: int,
         did_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         vendor_id: str,
         vendor_config_id: str | None = None,
         agent_id: int | None = None,
@@ -120,7 +121,7 @@ class TalkoDidManagementService:
             self.__logger.error(f"Failed to assign DID {did_number}: {str(e)}")
             raise
 
-    async def unassign_did(self, did_number: str, partner_id: int) -> dict[str, Any]:
+    async def unassign_did(self, did_number: str, partner_id: PartnerId) -> dict[str, Any]:
         """
         Unassign a DID by resetting it to available state instead of deleting.
         """
@@ -130,7 +131,7 @@ class TalkoDidManagementService:
 
             # Update main attendance record (Don't delete)
             update_data = {
-                "partner_id": 0,
+                "partner_id": PLACEHOLDER_PARTNER_ID,
                 "agent_bot_id": 0,
                 "agent_id": 0,
                 "workspace_id": 0,
@@ -224,7 +225,7 @@ class TalkoDidManagementService:
         self,
         did_number: str,
         vendor_id: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int | None = None,
         agent_id: int | None = None,
         vendor_config_id: ObjectId | None = None,
@@ -296,7 +297,7 @@ class TalkoDidManagementService:
             self.__logger.error(f"Failed to update DID {did_number}: {str(e)}")
             raise
 
-    async def get_dids_by_partner_and_vendor(self, partner_id: int, vendor_id: str) -> list[str]:
+    async def get_dids_by_partner_and_vendor(self, partner_id: PartnerId, vendor_id: str) -> list[str]:
         """
         Retrieve DIDs for a specific partner and vendor.
         """
@@ -318,7 +319,7 @@ class TalkoDidManagementService:
 
     async def get_dids_by_partner_workspace_and_vendor(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         vendor_id: str,
         vendor_config_id: str | None = None,
@@ -352,7 +353,7 @@ class TalkoDidManagementService:
             raise
 
     async def get_dids_by_partner_agent_workspace_and_vendor(
-        self, partner_id: int, user_id: int, workspace_id: int, vendor_id: str
+        self, partner_id: PartnerId, user_id: int, workspace_id: int, vendor_id: str
     ) -> list[str]:
         """
         Retrieve DIDs for a specific partner, agent, workspace, and vendor.
@@ -465,7 +466,7 @@ class TalkoDidManagementService:
         self.__logger.debug("Returning to Fallback case in extract series key")
         return did_number[2:4]
 
-    async def get_dids_available_for_assignment(self, partner_id: int) -> list[TalkoContract.DIDSeriesResponse]:
+    async def get_dids_available_for_assignment(self, partner_id: PartnerId) -> list[TalkoContract.DIDSeriesResponse]:
         """
         Fetch available DIDs for a partner based on vendor configuration,
         include instance_id, and group them by series.
@@ -542,7 +543,7 @@ class TalkoDidManagementService:
 
     async def assign_dids_available_for_assignment(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         assign_did_data: TalkoContract.AssignDIDToPartner,
     ) -> dict:
         """
@@ -587,7 +588,7 @@ class TalkoDidManagementService:
     async def _assign_round_robin_dids_to_partner(
         self,
         vendor_id: ObjectId,
-        partner_id: int,
+        partner_id: PartnerId,
         assign_did_data: TalkoContract.AssignDIDToPartner,
         vendor_config_id: ObjectId | None = None,
     ):
@@ -607,7 +608,7 @@ class TalkoDidManagementService:
     async def _assign_workspace_dids_to_partner(
         self,
         vendor_id: ObjectId,
-        partner_id: int,
+        partner_id: PartnerId,
         assign_did_data: TalkoContract.AssignDIDToPartner,
         vendor_config_id: ObjectId | None = None,
     ):
@@ -629,7 +630,7 @@ class TalkoDidManagementService:
     async def _assign_agent_mapping_dids_to_partner(
         self,
         vendor_id: ObjectId,
-        partner_id: int,
+        partner_id: PartnerId,
         assign_did_data: TalkoContract.AssignDIDToPartner,
         vendor_config_id: ObjectId | None = None,
     ):
@@ -646,7 +647,7 @@ class TalkoDidManagementService:
                 vendor_config_id=vendor_config_id,
             )
 
-    async def unassign_dids_for_partner(self, partner_id: int, did_numbers: list[str]) -> dict:
+    async def unassign_dids_for_partner(self, partner_id: PartnerId, did_numbers: list[str]) -> dict:
         """
         Unassigned DIDs by updating partner_id to 0 in phone number management collection
         """
@@ -696,7 +697,7 @@ class TalkoDidManagementService:
             self.__logger.error(f"Error in unassigning DIDs for partner_id {partner_id}: {str(e)}")
             raise
 
-    async def apply_did_status_update(self, partner_id: int, payload: TalkoContract.AdminDIDAction) -> dict:
+    async def apply_did_status_update(self, partner_id: PartnerId, payload: TalkoContract.AdminDIDAction) -> dict:
         now = self.__datetime_util.get_current_time()
         self.__logger.info(
             f"Applying action '{payload.action}' to DIDs: {payload.did_numbers}, partner_id: {partner_id}"
@@ -710,7 +711,7 @@ class TalkoDidManagementService:
     async def __process_single_did(
         self,
         did_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         payload: TalkoContract.AdminDIDAction,
         now: int,
     ) -> dict:
@@ -743,7 +744,7 @@ class TalkoDidManagementService:
     async def list_dids(
         self,
         status: str | None = None,
-        partner_id: int | None = None,
+        partner_id: PartnerId | None = None,
         workspace_id: int | None = None,
         did_number: str | None = None,
         page: int = 1,
@@ -835,7 +836,7 @@ class TalkoDidManagementService:
                 {
                     "did_number": clean.get("did_number", ""),
                     "status": clean.get("status", TalkoDIDStatus.AVAILABLE.value),
-                    "partner_id": clean.get("partner_id", 0),
+                    "partner_id": clean.get("partner_id", PLACEHOLDER_PARTNER_ID),
                     "workspace_id": clean.get("workspace_id"),
                     "agent_id": clean.get("agent_id"),
                     "vendor_id": str(clean.get("vendor_id", "")),
@@ -854,7 +855,7 @@ class TalkoDidManagementService:
 
     async def assign_ai_agent_did(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_bot_id: int | None = 0,
         did_number: str | None = None,
     ) -> dict[str, Any]:
@@ -917,7 +918,7 @@ class TalkoDidManagementService:
 
     async def claim_did_for_campaign(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         did_number: str,
         agent_bot_id: int,
     ) -> dict[str, Any]:
@@ -984,7 +985,7 @@ class TalkoDidManagementService:
 
     async def release_campaign_did(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         did_number: str,
         agent_bot_id: int,
     ) -> dict[str, Any]:
@@ -1035,7 +1036,7 @@ class TalkoDidManagementService:
 
     async def release_ai_agent_did(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_bot_id: int,
     ) -> list[str]:
         """Release all DIDs assigned to an AI agent bot."""
@@ -1071,7 +1072,7 @@ class TalkoDidManagementService:
 
     async def get_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_bot_id: int,
     ) -> list[str]:
         """Get all DIDs assigned to an AI agent bot."""
@@ -1093,7 +1094,7 @@ class TalkoDidManagementService:
             )
             raise
 
-    async def list_ai_agent_dids(self, partner_id: int) -> list[dict[str, Any]]:
+    async def list_ai_agent_dids(self, partner_id: PartnerId) -> list[dict[str, Any]]:
         """List all ai_agent-type DIDs for a partner, assigned or not."""
         try:
             self.__logger.info(f"Listing all ai_agent DIDs for partner_id={partner_id}")
@@ -1124,7 +1125,7 @@ class TalkoDidManagementService:
 
     async def get_available_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
     ) -> list[str]:
         """Get available ai_agent DIDs for a partner."""
         try:
@@ -1146,7 +1147,7 @@ class TalkoDidManagementService:
 
     async def list_unassigned_available_ai_agent_dids(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
     ) -> list[str]:
         """
         Return ai_agent DIDs that are not mapped to any partner and are AVAILABLE.
@@ -1173,7 +1174,7 @@ class TalkoDidManagementService:
         vendor_config_id: str | None = None,
         display_name: str | None = None,
     ) -> dict[str, Any]:
-        """Bulk-import wholesaler-owned EXTERNAL DIDs into the pool (partner_id=0)."""
+        """Bulk-import wholesaler-owned EXTERNAL DIDs into the pool (partner_id=PLACEHOLDER_PARTNER_ID)."""
         current_timestamp: int = self.__datetime_util.get_current_time()
         vendor_id_obj: ObjectId = ObjectId(vendor_id)
         vendor_config_obj: ObjectId | None = ObjectId(vendor_config_id) if vendor_config_id else None
@@ -1187,7 +1188,7 @@ class TalkoDidManagementService:
             did_data: dict[str, Any] = TalkoPhoneNumberManagement(
                 workspace_id=0,
                 did_number=did_number,
-                partner_id=0,
+                partner_id=PLACEHOLDER_PARTNER_ID,
                 vendor_id=vendor_id_obj,
                 vendor_config_id=vendor_config_obj,
                 assign_date=current_timestamp,
@@ -1205,7 +1206,7 @@ class TalkoDidManagementService:
     async def provision_internal_did(
         self,
         parent_did_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int | None = None,
         agent_id: int | None = None,
         vendor_config_id: str | None = None,
@@ -1254,7 +1255,7 @@ class TalkoDidManagementService:
         return stringify_object_ids(record)
 
     async def map_external_internal(
-        self, external_did_number: str, internal_did_number: str, partner_id: int
+        self, external_did_number: str, internal_did_number: str, partner_id: PartnerId
     ) -> dict[str, Any]:
         """Bind an existing INTERNAL DID to an EXTERNAL parent (re-map)."""
         external = await self.__did_repository.get_did_by_number(external_did_number)

@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 
 from src.components.call_management.repository import TalkoCallRepository
+from src.components.common.types import PartnerId
 from src.core.environment import TalkoENV
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
@@ -72,7 +73,7 @@ class TalkoWebhookHandler(ABC):
         """
         pass
 
-    async def _relay_to_makunai(self, partner_id: int, payload: dict[str, Any]) -> None:
+    async def _relay_to_makunai(self, partner_id: PartnerId, payload: dict[str, Any]) -> None:
         """
         Forwards a Tata webhook payload to makun-ai's campaign webhook
         verbatim, plus partner_id. Shared by both webhook handler types —

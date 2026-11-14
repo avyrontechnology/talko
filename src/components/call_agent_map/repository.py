@@ -6,6 +6,7 @@ from src.components.call_agent_map.models import (
     TalkoAgentDidMappingModel,
     TalkoAgentWorkspaceMappingModel,
 )
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.exceptions import TalkoBadRequestError
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -44,7 +45,7 @@ class TalkoAgentMappingRepository:
             self.logger.error(f"Error fetching agent DID mapping {str(e)}")
             raise
 
-    async def get_agent_did_mapping(self, agent_id: int, partner_id: int | None = None) -> dict[str, Any] | None:
+    async def get_agent_did_mapping(self, agent_id: int, partner_id: PartnerId | None = None) -> dict[str, Any] | None:
         """
         Fetches the agent DID mapping for a given agent_id and partner_id.
 
@@ -100,7 +101,7 @@ class TalkoAgentMappingRepository:
             self.logger.error(f"Error inserting agent DID mapping: {str(e)}")
             raise
 
-    async def update_agent_did_mapping(self, agent_id: str, partner_id: int, updates: dict[str, Any]) -> bool:
+    async def update_agent_did_mapping(self, agent_id: str, partner_id: PartnerId, updates: dict[str, Any]) -> bool:
         """
         Updates an existing agent DID mapping.
 
@@ -176,7 +177,7 @@ class TalkoAgentMappingRepository:
             self.logger.error(f"Error in bulk insert of agent DID mappings: {str(e)}")
             raise
 
-    async def count_active_agent_mappings(self, partner_id: int) -> int:
+    async def count_active_agent_mappings(self, partner_id: PartnerId) -> int:
         """
         Counts the number of active agent mappings for a given partner_id.
 
@@ -197,7 +198,7 @@ class TalkoAgentMappingRepository:
             self.logger.error(f"Error counting active agent mappings for partner_id {partner_id}: {str(e)}")
             raise
 
-    async def get_unassigned_did(self, partner_id: int, agent_mapping_dids: list[str]) -> str:
+    async def get_unassigned_did(self, partner_id: PartnerId, agent_mapping_dids: list[str]) -> str:
         """
         Retrieves an unassigned DID from the agent_mapping_dids pool for a given partner.
 
@@ -252,7 +253,7 @@ class TalkoAgentMappingRepository:
             raise
 
     async def get_agents_by_workspace_id_and_partner_id(
-        self, workspace_id: int, partner_id: int
+        self, workspace_id: int, partner_id: PartnerId
     ) -> list[dict[str, Any]]:
         """
         Fetch all agents mapped to a given workspace id and partner_id
@@ -275,7 +276,7 @@ class TalkoAgentMappingRepository:
             raise
 
     async def update_is_active_by_workspace_and_partner_id(
-        self, partner_id: int, workspace_id: int, is_active: bool
+        self, partner_id: PartnerId, workspace_id: int, is_active: bool
     ) -> int:
         """
         Update active/inactive status for all agent-workspace mappings for a given workspace_id and partner_id

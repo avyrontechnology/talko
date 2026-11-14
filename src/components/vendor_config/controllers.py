@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -43,7 +44,7 @@ class TalkoVendorConfigController:
             talko_service_logger.info(f"Received vendor config data: {config_data}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, create vendor config api initiated.")
             created_config: TalkoContract.VendorConfigCreationUpdationResponse = (
                 await vendor_config_service.create_vendor_config(config_data)
@@ -66,7 +67,7 @@ class TalkoVendorConfigController:
             talko_service_logger.info("Retrieving all vendor configs data.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, get all vendor config api initiated")
             configs: list[TalkoContract.GetAllVendorConfigData] = await vendor_config_service.get_all_configs()
             talko_service_logger.info(f"Retrieved {len(configs)} vendor configs.")
@@ -88,7 +89,7 @@ class TalkoVendorConfigController:
             talko_service_logger.info(f"Retrieving vendor configs for vendor_id: {id}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"User: {user_id}, partner: {partner_id}, get vendor configs by id api initiated."
             )
@@ -119,7 +120,7 @@ class TalkoVendorConfigController:
             talko_service_logger.info(f"Updating vendor config for vendor_id: {id}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, update vendor config by id.")
             updated_config: TalkoContract.VendorConfigCreationUpdationResponse = (
                 await vendor_config_service.update_vendor_config(id, update_data)

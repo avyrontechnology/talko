@@ -3,6 +3,7 @@ from typing import Any
 from bson import ObjectId
 
 from src.components.call_record.models import TalkoCallRecordModel
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -17,28 +18,28 @@ class TalkoCallRecordRepository:
             result = await collection.insert_one(data)
             return str(result.inserted_id)
 
-    async def is_call_record_exist(self, record_id: str, partner_id: int) -> bool:
+    async def is_call_record_exist(self, record_id: str, partner_id: PartnerId) -> bool:
         async with self.__session_factory.collection(TalkoCallRecordModel.CollectionName.CALL_RECORD) as collection:
             self.__logger.info("Checking call record existance")
             result = await collection.find_one({"_id": ObjectId(record_id), "partner_id": partner_id})
             return result is not None
 
-    async def get_call_record(self, record_id: str, partner_id: int) -> TalkoCallRecordModel | None:
+    async def get_call_record(self, record_id: str, partner_id: PartnerId) -> TalkoCallRecordModel | None:
         async with self.__session_factory.collection(TalkoCallRecordModel.CollectionName.CALL_RECORD) as collection:
             result = await collection.find_one({"_id": ObjectId(record_id), "partner_id": partner_id})
             return TalkoCallRecordModel(**result) if result else None
 
-    async def get_all_call_records(self, partner_id: int) -> list[TalkoCallRecordModel]:
+    async def get_all_call_records(self, partner_id: PartnerId) -> list[TalkoCallRecordModel]:
         async with self.__session_factory.collection(TalkoCallRecordModel.CollectionName.CALL_RECORD) as collection:
             cursor = collection.find({"partner_id": partner_id})
             results = await cursor.to_list(length=None)
             chats = [TalkoCallRecordModel(**chat) for chat in results]
             return chats
 
-    async def update_call_record(self, record_id: str, partner_id: int, data: dict[str, Any]):
+    async def update_call_record(self, record_id: str, partner_id: PartnerId, data: dict[str, Any]):
         async with self.__session_factory.collection(TalkoCallRecordModel.CollectionName.CALL_RECORD) as collection:
             await collection.update_one({"_id": ObjectId(record_id), "partner_id": partner_id}, {"$set": data})
 
-    async def delete_call_record(self, record_id: str, partner_id: int):
+    async def delete_call_record(self, record_id: str, partner_id: PartnerId):
         async with self.__session_factory.collection(TalkoCallRecordModel.CollectionName.CALL_RECORD) as collection:
             await collection.delete_one({"_id": ObjectId(record_id), "partner_id": partner_id})

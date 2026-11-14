@@ -1,3 +1,4 @@
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
@@ -18,7 +19,7 @@ class TalkoUserModel(TalkoTimestampedModel):
     password_hash: str
     role: str = TalkoUserRole.VIEWER
     # Null only for cross-partner superadmins.
-    partner_id: int | None = None
+    partner_id: PartnerId | None = None
     is_active: bool = True
 
     class CollectionName:

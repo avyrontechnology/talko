@@ -5,6 +5,7 @@ from bson import ObjectId
 
 from src.components.did_management.constants import TalkoDIDStatus, TalkoDIDType
 from src.components.did_management.repositories import TalkoDidRepository
+from src.components.common.types import PLACEHOLDER_PARTNER_ID
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -313,7 +314,7 @@ class TestGetAvailableDids:
         col.find.assert_called_once_with(
             {
                 "vendor_id": vendor_id,
-                "partner_id": 0,
+                "partner_id": PLACEHOLDER_PARTNER_ID,
                 "vendor_config_id": None,
                 "status": TalkoDIDStatus.AVAILABLE.value,
                 "did_type": TalkoDIDType.NORMAL.value,
@@ -337,7 +338,7 @@ class TestGetAvailableDids:
         col.find.assert_called_once_with(
             {
                 "vendor_id": vendor_id,
-                "partner_id": 0,
+                "partner_id": PLACEHOLDER_PARTNER_ID,
                 "vendor_config_id": vendor_config_id,
                 "status": TalkoDIDStatus.AVAILABLE.value,
                 "did_type": TalkoDIDType.NORMAL.value,
@@ -419,7 +420,7 @@ class TestUpdateDidAttendance:
     async def test_success(self, did_repository, mock_db_manager, mock_logger):
         did_number, partner_id = "12345", 1
         update_data = {"status": "assigned"}
-        existing = {"did_number": did_number, "partner_id": 0}
+        existing = {"did_number": did_number, "partner_id": PLACEHOLDER_PARTNER_ID}
         updated = {
             "did_number": did_number,
             "partner_id": partner_id,
@@ -432,7 +433,7 @@ class TestUpdateDidAttendance:
 
         result = await did_repository.update_did_attendance(did_number, partner_id, update_data)
 
-        col.find_one.assert_awaited_once_with({"did_number": did_number, "partner_id": 0})
+        col.find_one.assert_awaited_once_with({"did_number": did_number, "partner_id": PLACEHOLDER_PARTNER_ID})
         assert result == updated
         mock_logger.info.assert_called_with(f"Successfully updated DID {did_number} to partner {partner_id}")
         mock_logger.error.assert_not_called()
@@ -446,12 +447,12 @@ class TestUpdateDidAttendance:
         result = await did_repository.update_did_attendance("12345", 1, {})
 
         assert result is None
-        mock_logger.warning.assert_called_once_with("DID 12345 not available (partner_id != 0)")
+        mock_logger.warning.assert_called_once_with("DID 12345 not available (partner_id != placeholder)")
 
     @pytest.mark.asyncio
     async def test_update_returns_none(self, did_repository, mock_db_manager, mock_logger):
         col = AsyncMock()
-        col.find_one = AsyncMock(return_value={"did_number": "12345", "partner_id": 0})
+        col.find_one = AsyncMock(return_value={"did_number": "12345", "partner_id": PLACEHOLDER_PARTNER_ID})
         col.find_one_and_update = AsyncMock(return_value=None)
         _wire_connect(mock_db_manager, col)
 
@@ -463,7 +464,7 @@ class TestUpdateDidAttendance:
     @pytest.mark.asyncio
     async def test_exception(self, did_repository, mock_db_manager, mock_logger):
         col = AsyncMock()
-        col.find_one = AsyncMock(return_value={"did_number": "12345", "partner_id": 0})
+        col.find_one = AsyncMock(return_value={"did_number": "12345", "partner_id": PLACEHOLDER_PARTNER_ID})
         col.find_one_and_update = AsyncMock(side_effect=Exception("Database error"))
         _wire_connect(mock_db_manager, col)
 
@@ -519,7 +520,7 @@ class TestGetDidsByPartnerAndVendor:
 class TestGetDidsByPartnerWorkspaceAndVendor:
     @pytest.mark.asyncio
     async def test_success(self, did_repository, mock_db_manager, mock_logger):
-        partner_id, workspace_id, vendor_id = 1, 100, ObjectId()
+        partner_id, workspace_id, vendor_id = "550e8400-e29b-41d4-a716-446655440000", 100, ObjectId()
         docs = [{"did_number": "12345"}, {"did_number": "67890"}]
         col = AsyncMock()
         col.find = Mock(return_value=TalkoAsyncIteratorMock(docs))
@@ -556,7 +557,7 @@ class TestGetDidsByPartnerWorkspaceAndVendor:
 class TestGetDidsByPartnerAgentWorkspaceAndVendor:
     @pytest.mark.asyncio
     async def test_success(self, did_repository, mock_db_manager, mock_logger):
-        partner_id, user_id, workspace_id, vendor_id = 1, 200, 100, ObjectId()
+        partner_id, user_id, workspace_id, vendor_id = "550e8400-e29b-41d4-a716-446655440000", 200, 100, ObjectId()
         docs = [{"did_number": "12345"}, {"did_number": "67890"}]
         col = AsyncMock()
         col.find = Mock(return_value=TalkoAsyncIteratorMock(docs))
@@ -787,7 +788,7 @@ class TestUnassignDidToPartner:
             {"did_number": did_number},
             {
                 "$set": {
-                    "partner_id": 0,
+                    "partner_id": PLACEHOLDER_PARTNER_ID,
                     "agent_id": None,
                     "workspace_id": None,
                 }
@@ -824,7 +825,7 @@ class TestUnassignDidToPartner:
 class TestUpdateDidStatus:
     @pytest.mark.asyncio
     async def test_success(self, did_repository, mock_db_manager, mock_logger):
-        did_number, partner_id = "9876543210", 1
+        did_number, partner_id = "9876543210", "550e8400-e29b-41d4-a716-446655440000"
         normalized = "919876543210"  # 10-digit → normalize adds 91
         update_data = {"status": "suspended"}
         existing = {"did_number": normalized, "partner_id": partner_id}
@@ -855,7 +856,7 @@ class TestUpdateDidStatus:
         result = await did_repository.update_did_status("9876543210", 1, {"status": "x"})
 
         assert result is None
-        mock_logger.warning.assert_called_once_with("DID 9876543210 not available (partner_id != 0)")
+        mock_logger.warning.assert_called_once_with("DID 9876543210 not available (partner_id != placeholder)")
 
     @pytest.mark.asyncio
     async def test_update_returns_none(self, did_repository, mock_db_manager, mock_logger):

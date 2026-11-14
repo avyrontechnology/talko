@@ -1,10 +1,12 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class AgentDidMappingCreate(BaseModel):
         agent_id: int
-        partner_id: int
+        partner_id: PartnerId
 
     class AgentDidMappingUpdate(BaseModel):
         did: str | None = None
@@ -14,7 +16,7 @@ class TalkoContract:
         id: str
         agent_id: int
         did: list[str] | None = None
-        partner_id: int
+        partner_id: PartnerId
         is_active: bool
         created_at: int | None = None
         updated_at: int | None = None
@@ -26,7 +28,7 @@ class TalkoContract:
     # request response schemas for agent workspace mapping
 
     class AgentWorkspaceMappingCreate(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         workspace_id: int
         agent_id: int
         agent_number: str | None = None
@@ -38,7 +40,7 @@ class TalkoContract:
 
     class AgentWorkspaceMappingResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         workspace_id: int
         agent_id: int
         agent_number: str | None = None

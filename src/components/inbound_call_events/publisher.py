@@ -3,6 +3,7 @@ from src.components.inbound_call_events.constants import (
     INBOUND_CALL_EVENT_TYPE,
     OUTBOUND_CALL_EVENT_TYPE,
 )
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
 
@@ -24,7 +25,7 @@ class TalkoInboundCallEventPublisher:
 
     async def publish_inbound_call(
         self,
-        partner_id: int | None,
+        partner_id: PartnerId | None,
         workspace_id: int | None,
         dedicated_did: str | None,
         agent_id: int | None,
@@ -56,7 +57,7 @@ class TalkoInboundCallEventPublisher:
 
     async def publish_outbound_call(
         self,
-        partner_id: int | None,
+        partner_id: PartnerId | None,
         workspace_id: int | None,
         dedicated_did: str | None,
         agent_id: int | None,
@@ -89,7 +90,7 @@ class TalkoInboundCallEventPublisher:
     async def publish_supervisor_event(
         self,
         event: str,
-        partner_id: int,
+        partner_id: PartnerId,
         call_id: str,
         supervisor_id: str = "",
         mode: str = "",

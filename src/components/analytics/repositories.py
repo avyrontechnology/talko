@@ -7,6 +7,7 @@ from src.components.analytics.date_range_helper import TalkoDateRangeHelper
 from src.components.analytics.enums import TalkoTimeInterval
 from src.components.analytics.helper import TalkoCallTrendsHelper
 from src.components.cdr.models import TalkoCDR
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.enums import TalkoUserRoleHierarchy
@@ -44,7 +45,7 @@ class TalkoAnalyticsRepository:
 
     async def get_agent_call_analytics(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         agents: list[int] | None,
@@ -323,7 +324,7 @@ class TalkoAnalyticsRepository:
 
     async def get_total_agent_talk_time(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         agents: list[int] | None,
@@ -432,7 +433,7 @@ class TalkoAnalyticsRepository:
 
     async def get_agent_talk_time_distribution(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         agents: list[int] | None,
@@ -568,7 +569,7 @@ class TalkoAnalyticsRepository:
 
     async def get_partner_workspace(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         workspace_id: list[int] | None = None,
@@ -715,7 +716,7 @@ class TalkoAnalyticsRepository:
 
     async def get_dashboard_call_trends(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         agents: list[int],

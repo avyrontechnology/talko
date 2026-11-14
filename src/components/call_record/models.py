@@ -4,6 +4,8 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 from pydantic.functional_validators import BeforeValidator
 
+from src.components.common.types import PartnerId
+
 PyObjectId = Annotated[str, BeforeValidator(str)]
 
 
@@ -13,7 +15,7 @@ class TalkoCallRecordModel(BaseModel):
     receiver: str
     duration: int
     timestamp: datetime
-    partner_id: int
+    partner_id: PartnerId
     created_by: int
     created_at: datetime
     updated_at: datetime | None = None

@@ -23,6 +23,7 @@ from src.components.cdr.models import TalkoCDR
 from src.components.did_management.constants import USABLE_STATUSES
 from src.components.did_management.services import TalkoDidManagementService
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
+from src.components.common.types import PartnerId
 from src.components.vendor_config.repository import TalkoVendorConfigRepository
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -65,7 +66,7 @@ class TalkoCallProcessorHelper:
             self.__logger.error(f"Failed to initialize TalkoCallProcessorHelper: {str(e)}")
             raise
 
-    async def get_partner_config(self, partner_id: int) -> dict[str, Any]:
+    async def get_partner_config(self, partner_id: PartnerId) -> dict[str, Any]:
         try:
             partner_config: dict[str, Any] | None = await self.__repository.get_partner_config_by_partner_id(partner_id)
             if not partner_config:
@@ -90,7 +91,7 @@ class TalkoCallProcessorHelper:
     async def get_agent_assign_did_in_agent_mapping(
         self,
         agent_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         active_did_pool: list[str],
         workspace_id: int | None = None,
     ) -> str | None:
@@ -116,7 +117,7 @@ class TalkoCallProcessorHelper:
     async def validate_given_did(
         self,
         did: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int | None = None,
     ) -> None:
         self.__logger.info(f"Validating provided DID {did} for partner {partner_id}")
@@ -168,7 +169,7 @@ class TalkoCallProcessorHelper:
     async def select_did(
         self,
         partner_config: dict[str, Any],
-        partner_id: int,
+        partner_id: PartnerId,
         user_id: int,
         workspace_id: int | None = None,
     ) -> str:
@@ -223,7 +224,7 @@ class TalkoCallProcessorHelper:
     async def _assign_round_robin_did(
         self,
         partner_config: dict[str, Any],
-        partner_id: int,
+        partner_id: PartnerId,
         did_list: list[str],
         workspace_id: int | None = None,
     ) -> str:
@@ -311,7 +312,7 @@ class TalkoCallProcessorHelper:
         call_uuid: str,
         call_status: str,
         timestamp: Any,
-        partner_id: int,
+        partner_id: PartnerId,
         user_id: int,
         from_number: str,
         to_number: str | None = None,
@@ -408,7 +409,7 @@ class TalkoCallProcessorHelper:
     async def create_incoming_cdr(
         self,
         request_data: dict,
-        partner_id: int,
+        partner_id: PartnerId,
         agent_id: int | None = None,
         workspace_id: int | None = None,
         agent_number: str | None = None,

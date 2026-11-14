@@ -14,6 +14,7 @@ scope. Denials fail closed (403); role lookups fail closed (False).
 from fastapi import Request
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.user_auth.models import TalkoUserRole
 from src.utils.enums import TalkoUserRoleHierarchy
 
@@ -88,8 +89,8 @@ async def resolve_effective_partner_id(
     request: Request,
     grpc_client,
     logger,
-    scope_override: int | None = None,
-) -> int | None:
+    scope_override: str | None = None,
+) -> PartnerId | None:
     """Partner id the request acts on: own scope, or the override for admins.
 
     A missing own scope with no override returns None (legacy behavior —
@@ -97,13 +98,13 @@ async def resolve_effective_partner_id(
     """
     user = getattr(request.state, "user", None) or {}
     own_partner_id = user.get(TalkoCurrentUserMap.PARTNER_ID)
-    if scope_override is not None and (own_partner_id is None or int(scope_override) != int(own_partner_id)):
+    if scope_override is not None and (own_partner_id is None or scope_override != own_partner_id):
         if await is_superadmin(request, grpc_client, logger):
             logger.info(
                 f"Superadmin user_id={user.get(TalkoCurrentUserMap.USER_ID)} acting on partner_id={scope_override} (own={own_partner_id})"
             )
-            return int(scope_override)
+            return scope_override
         raise TalkoSuperadminDenied("Cross-partner scope requires superadmin (ADMIN) role")
     if own_partner_id is None:
         return None
-    return int(own_partner_id)
+    return own_partner_id

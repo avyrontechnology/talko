@@ -8,6 +8,7 @@ from src.components.cdr.constants import TalkoEntityType
 from src.components.cdr.entity_fields import derive_entity_fields
 from src.components.cdr.models import TalkoCDR
 from src.components.did_management.services import TalkoDidManagementService
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
 from src.utils.phone_number_utils import normalize_phone_number
@@ -67,7 +68,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
             return {"status": "error", "reason": "did_not_assigned"}
 
         self.logger.debug(f"DID info retrieved: {did_info}")
-        partner_id: int = did_info["partner_id"]
+        partner_id: PartnerId = did_info["partner_id"]
         workspace_id: int | None = did_info.get("workspace_id")
         vendor_id: str | None = did_info.get("vendor_id")
         vendor_config_id: str | None = did_info.get("vendor_config_id")
@@ -196,8 +197,8 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
                 self.logger.warning(f"DID {did_number} not found")
                 return None
 
-            partner_id: int | None = record.get("partner_id")
-            if partner_id is None or partner_id == 0:
+            partner_id: PartnerId | None = record.get("partner_id")
+            if partner_id is None or partner_id == PLACEHOLDER_PARTNER_ID:
                 self.logger.warning(f"DID {did_number} has invalid partner_id")
                 return None
 
@@ -226,7 +227,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
     async def _upsert_ivr_lead_if_needed(
         self,
         customer_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int | None,
     ) -> tuple[Any, str, int | None] | None:
         # External CRM integration removed — no lead store to upsert into.
@@ -270,7 +271,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
 
     def _build_base_fields(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int | None,
         did_number: str,
         customer_norm: str,
@@ -341,7 +342,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
         self.logger.debug(f"Completed field mapping, updates: {updates}")
         return updates
 
-    async def _apply_special_fields(self, updates: dict[str, Any], payload: dict[str, Any], partner_id: int) -> None:
+    async def _apply_special_fields(self, updates: dict[str, Any], payload: dict[str, Any], partner_id: PartnerId) -> None:
         self.logger.debug("Applying special/computed fields based on payload content")
 
         self._apply_talk_time(updates, payload)
@@ -376,7 +377,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
         self.logger.debug("Processed missed_agents list: {}".format(updates["missed_agents"]))
 
     async def _apply_agent_numbers_and_type(
-        self, updates: dict[str, Any], payload: dict[str, Any], partner_id: int
+        self, updates: dict[str, Any], payload: dict[str, Any], partner_id: PartnerId
     ) -> None:
         answered_agent_number: str = self._extract_answered_agent_number(payload)
         cloud_agent_number: str = str(payload.get("extension_c2c", "") or "")
@@ -548,7 +549,7 @@ class TalkoDialerWebhookHandler(TalkoWebhookHandler):
 
     async def _resolve_agent_from_ivr_phone(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         raw_phone: str,
     ) -> int | None:
         """

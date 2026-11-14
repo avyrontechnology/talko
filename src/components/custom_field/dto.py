@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
 from src.components.custom_field.constants import (
     TalkoCustomFieldDataType,
     TalkoCustomFieldEntityType,
@@ -25,7 +26,7 @@ class TalkoContract:
 
     class CustomFieldResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         entity_type: TalkoCustomFieldEntityType
         field_name: str
         field_slug: str

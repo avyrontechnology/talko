@@ -15,6 +15,7 @@ from src.components.cdr.constants import (
 )
 from src.components.cdr.dto import TalkoContract
 from src.components.cdr.utils import mask_phone_number
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.crypto_utils import TalkoRSAKeyHandler
 from src.utils.enums import (
@@ -550,7 +551,7 @@ class TalkoGetCallRecordHistoryHelper:
         phone_number: str | None = None,
         start_time: int | None = None,
         end_time: int | None = None,
-        partner_id: int | None = None,
+        partner_id: PartnerId | None = None,
         talk_time_range: list[str] | None = None,
         call_type: str | None = None,
         did_number: str | None = None,
@@ -974,7 +975,7 @@ class TalkoCallLogQueryHelper:
         created_at: int | None = None,
         filter_by: TalkoTimeFilter | None = None,
         logger: TalkoServiceLogger = None,
-        partner_id: int | None = None,
+        partner_id: PartnerId | None = None,
         entity_type: str | None = None,
         entity_id: int | list[int] | None = None,
         custom_fields: dict[str, Any] | None = None,

@@ -1,6 +1,7 @@
 from bson import ObjectId
 from pydantic import ConfigDict, Field, model_validator
 
+from src.components.common.types import PartnerId
 from src.components.did_management.constants import (
     TalkoDIDLayer,
     TalkoDIDStatus,
@@ -18,7 +19,7 @@ def _is_set(value) -> bool:
 class TalkoPhoneNumberManagement(TalkoTimestampedModel):
     workspace_id: int  # Workspace identifier
     did_number: str  # DID number
-    partner_id: int  # Partner identifier
+    partner_id: PartnerId  # Partner identifier
     vendor_id: ObjectId  # Vendor identifier
     vendor_config_id: ObjectId | None = Field(default=None, description="Vendor configuration identifier")
     agent_id: int | None = None  # Agent identifier, optional
@@ -63,7 +64,7 @@ class TalkoPhoneNumberManagement(TalkoTimestampedModel):
 
 class TalkoDidHistoryModel(TalkoTimestampedModel):
     did_number: str  # DID number
-    partner_id: int  # Partner identifier
+    partner_id: PartnerId  # Partner identifier
     vendor_id: ObjectId  # Vendor identifier
     vendor_config_id: ObjectId | None = Field(default=None, description="Vendor configuration identifier")
     agent_id: int | None = None  # Agent identifier, optional

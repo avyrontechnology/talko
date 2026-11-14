@@ -6,6 +6,7 @@ from src.components.billing.models import (
     TalkoRateCardModel,
     TalkoTransactionModel,
 )
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -61,7 +62,7 @@ class TalkoBillingRepository:
             self.__logger.error(f"Failed to find rate card: {str(e)}")
             raise
 
-    async def get_ledger(self, partner_id: int, client_id: str | None = None) -> dict[str, Any] | None:
+    async def get_ledger(self, partner_id: PartnerId, client_id: str | None = None) -> dict[str, Any] | None:
         try:
             query: dict[str, Any] = {"partner_id": partner_id}
             query["client_id"] = client_id
@@ -73,7 +74,7 @@ class TalkoBillingRepository:
 
     async def adjust_ledger(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         amount: float,
         client_id: str | None = None,
         currency: str = "INR",
@@ -120,7 +121,7 @@ class TalkoBillingRepository:
             self.__logger.error(f"Failed to find transaction: {str(e)}")
             raise
 
-    async def list_transactions(self, partner_id: int, limit: int = 50) -> list[dict[str, Any]]:
+    async def list_transactions(self, partner_id: PartnerId, limit: int = 50) -> list[dict[str, Any]]:
         try:
             async with self.__db_manager.collection(TalkoTransactionModel.CollectionName.TRANSACTION) as collection:
                 cursor = collection.find({"partner_id": partner_id}).sort("created_at", -1).limit(limit)

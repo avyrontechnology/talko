@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.components.inbound_call_events.connection_manager import TalkoInboundCallEventBroker
+from src.components.common.types import PartnerId
 from src.core.container import TalkoContainer
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -14,7 +15,7 @@ router: APIRouter = APIRouter()
 @inject
 async def inbound_call_events_stream(
     websocket: WebSocket,
-    partner_id: int,
+    partner_id: PartnerId,
     broker: TalkoInboundCallEventBroker = Depends(Provide[TalkoContainer.inbound_call_event_broker]),
 ) -> None:
     """

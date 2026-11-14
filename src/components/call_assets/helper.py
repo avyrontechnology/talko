@@ -9,6 +9,7 @@ from fastapi import UploadFile
 from src.components.call_assets.messages import MISSING_FILE_PATH
 from src.components.digital_assets.storage.helper import TalkoStorageHelper
 from src.core.environment import TalkoENV
+from src.components.common.types import PartnerId
 from src.exceptions import TalkoBadRequestError
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -59,7 +60,7 @@ class TalkoAssetsHelper:
         except Exception as e:
             raise RuntimeError(f"Failed to convert URL to UploadFile: {str(e)}") from e
 
-    async def store_media_to_digital_ocean(self, file_obj: UploadFile, partner_id: int, asset_type: str) -> str:
+    async def store_media_to_digital_ocean(self, file_obj: UploadFile, partner_id: PartnerId, asset_type: str) -> str:
         """Uploads media to DigitalOcean Spaces safely."""
         try:
             if not file_obj:

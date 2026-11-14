@@ -1,5 +1,6 @@
 from pydantic import ConfigDict, Field
 
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
@@ -9,7 +10,7 @@ class TalkoClientModel(TalkoTimestampedModel):
     Forward-compat: billing_account_id links to the Phase 7 billing ledger.
     """
 
-    partner_id: int = Field(description="Owning partner ID")
+    partner_id: PartnerId = Field(description="Owning partner ID")
     name: str = Field(min_length=1, max_length=120, description="Client display name")
     contact_name: str | None = Field(default=None, max_length=120, description="Contact person for this sub-account")
     email: str | None = Field(default=None, max_length=254, description="Contact email")

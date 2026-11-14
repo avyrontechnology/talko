@@ -15,6 +15,7 @@ from src.components.cdr.helper import (
 )
 from src.components.cdr.messages import CDR_NOT_FOUND_FOR_CALL_ID
 from src.components.cdr.repository import TalkoCDRRepository
+from src.components.common.types import PartnerId
 from src.components.custom_field.constants import TalkoCustomFieldEntityType
 from src.components.custom_field.validation import TalkoCustomFieldValidator
 from src.components.did_management.repositories import TalkoDidRepository
@@ -53,7 +54,7 @@ class TalkoCDRService:
         self.__did_repository: TalkoDidRepository = did_repository
         self.__custom_field_validator: TalkoCustomFieldValidator = custom_field_validator
 
-    async def get_cdrs(self, user_id: int, partner_id: int, limit: int, offset: int) -> list[TalkoContract.CDRResponse]:
+    async def get_cdrs(self, user_id: int, partner_id: PartnerId, limit: int, offset: int) -> list[TalkoContract.CDRResponse]:
         """
         Fetch CDRs by partner ID.
 
@@ -82,7 +83,7 @@ class TalkoCDRService:
     async def get_agent_call_logs(
         self,
         user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         limit: int,
         offset: int,
         lead_id: int | list[int] | None = None,
@@ -181,7 +182,7 @@ class TalkoCDRService:
     async def get_call_record_history(
         self,
         user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         limit: int,
         offset: int,
         payload: dict,
@@ -336,7 +337,7 @@ class TalkoCDRService:
     async def set_custom_field_values(
         self,
         user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         call_id: str,
         values: dict[str, Any],
     ) -> TalkoContract.SetCDRCustomFieldsResponse:

@@ -14,6 +14,7 @@ from src.components.analytics.dto import (
 )
 from src.components.analytics.enums import TalkoAnalyticsType
 from src.components.analytics.processor import TalkoAnalyticsProcessor
+from src.components.common.types import PartnerId
 from src.exceptions import TalkoInvalidAnalyticTypeError, TalkoPayloadValidationError
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -30,7 +31,7 @@ class TalkoAnalyticsBase:
     async def process_analytics(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         analytics_request: dict[str, Any],
         limit: int,
         offset: int,

@@ -4,6 +4,7 @@ from bson import ObjectId
 
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
 from src.components.vendor_config.repository import TalkoVendorConfigRepository
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 
@@ -34,7 +35,7 @@ class TalkoDidValidator:
         Validate the data for assigning a DID.
 
         :param did_data: Dictionary containing DID assignment details.
-            Expected keys: "vendor_id" (str), "partner_id" (int), "did_number" (str)
+            Expected keys: "vendor_id" (str), "partner_id" (str UUID), "did_number" (str)
         :raises ValueError: If validation fails.
         """
         try:
@@ -54,8 +55,8 @@ class TalkoDidValidator:
                 raise ValueError("Vendor config not found for vendor_id: {}".format(did_data["vendor_id"]))
 
             # Check if partner config exists (optional for default assignment)
-            partner_id: int = did_data.get("partner_id", 0)
-            if partner_id != 0:  # Allow placeholder partner_id=0 for default
+            partner_id: PartnerId = did_data.get("partner_id", PLACEHOLDER_PARTNER_ID)
+            if partner_id != PLACEHOLDER_PARTNER_ID:  # Allow placeholder partner_id for default
                 partner_config: dict[str, Any] | None = await self.partner_config_repository.find_partner_config_by_id(
                     partner_id
                 )

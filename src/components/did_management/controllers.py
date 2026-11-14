@@ -4,6 +4,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Header, Query, Request
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoForbiddenPermissionResponse,
@@ -49,7 +50,7 @@ class TalkoDIDController:
             talko_service_logger.info(f"Fetching DIDs for workspace_id {workspace_id}")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"User: {user_id}, Partner: {partner_id}, Workspace: {workspace_id}, fetching DIDs initiated."
             )
@@ -204,7 +205,7 @@ class TalkoDIDController:
             )
             current_user = request.state.user
             user_id = current_user.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user.get(TalkoCurrentUserMap.PARTNER_ID)
             talko_service_logger.info(
                 f"Action {user_id} applying DID status update: {payload.action} on {len(payload.did_numbers)} DIDs"
             )
@@ -315,7 +316,7 @@ class TalkoDIDController:
 
         current_user_data: dict = request.state.user
         user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-        partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+        partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
         talko_service_logger.info(
             f"Processing DID status metadata request for user_id={user_id}, partner_id={partner_id}"
@@ -373,7 +374,7 @@ class TalkoDIDController:
 
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
             talko_service_logger.info(f"User: {user_id}, Partner: {partner_id}, assigning AI agent DID")
 
@@ -507,7 +508,7 @@ class TalkoDIDController:
     @inject
     async def get_unassigned_available_ai_agent_dids(
         request: Request,
-        partner_id: int = Query(..., description="Partner ID to filter DIDs"),
+        partner_id: PartnerId = Query(..., description="Partner ID to filter DIDs"),
         did_service: TalkoDidManagementService = Depends(Provide[TalkoContainer.did_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ) -> dict:
@@ -551,7 +552,7 @@ class TalkoDIDController:
     async def get_ai_agent_dids(
         request: Request,
         agent_bot_id: int,
-        partner_id: int = Query(..., description="Partner ID"),
+        partner_id: PartnerId = Query(..., description="Partner ID"),
         did_service: TalkoDidManagementService = Depends(Provide[TalkoContainer.did_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ) -> dict:
@@ -582,7 +583,7 @@ class TalkoDIDController:
     @inject
     async def list_ai_agent_dids(
         request: Request,
-        partner_id: int = Query(..., description="Partner ID"),
+        partner_id: PartnerId = Query(..., description="Partner ID"),
         did_service: TalkoDidManagementService = Depends(Provide[TalkoContainer.did_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ) -> dict:

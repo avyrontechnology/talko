@@ -11,6 +11,7 @@ from src.components.custom_field.message import (
     CUSTOM_FIELD_SLUG_ALREADY_EXISTS,
 )
 from src.components.custom_field.repository import TalkoCustomFieldRepository
+from src.components.common.types import PartnerId
 from src.exceptions import TalkoBadRequestError, TalkoDuplicateResourceError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.common_validation import validate_required_fields
@@ -55,13 +56,13 @@ class TalkoCustomFieldValidator:
 
         return field_slug
 
-    async def validate_slug_unique(self, partner_id: int, entity_type: str, field_slug: str) -> None:
+    async def validate_slug_unique(self, partner_id: PartnerId, entity_type: str, field_slug: str) -> None:
         existing: dict[str, Any] | None = await self.__repository.find_by_slug(partner_id, entity_type, field_slug)
         if existing:
             self.__logger.error(CUSTOM_FIELD_SLUG_ALREADY_EXISTS.format(field_slug))
             raise TalkoDuplicateResourceError(CUSTOM_FIELD_SLUG_ALREADY_EXISTS.format(field_slug))
 
-    async def validate_custom_field_exists(self, field_id: ObjectId, partner_id: int) -> dict[str, Any]:
+    async def validate_custom_field_exists(self, field_id: ObjectId, partner_id: PartnerId) -> dict[str, Any]:
         field: dict[str, Any] | None = await self.__repository.find_by_id(field_id)
         if not field or field.get("partner_id") != partner_id:
             self.__logger.error(f"Custom field {field_id} not found for partner {partner_id}.")
@@ -69,7 +70,7 @@ class TalkoCustomFieldValidator:
         return field
 
     async def validate_and_normalize_values(
-        self, partner_id: int, entity_type: str, values: dict[str, Any]
+        self, partner_id: PartnerId, entity_type: str, values: dict[str, Any]
     ) -> dict[str, Any]:
         """
         Validate submitted custom field values against the partner's active

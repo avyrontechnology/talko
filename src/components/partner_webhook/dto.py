@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class WebhookConfigCreate(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         url: str
         subscribed_events: list[str] | None = None
 
@@ -14,7 +16,7 @@ class TalkoContract:
 
     class WebhookConfigResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         url: str
         is_active: bool
         subscribed_events: list[str]
@@ -24,7 +26,7 @@ class TalkoContract:
 
     class DeliveryAttemptResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         event_type: str
         event_id: str
         url: str

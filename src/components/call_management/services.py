@@ -29,6 +29,7 @@ from src.components.call_management.repository import TalkoCallRepository
 from src.components.call_management.tata_tele.call_dialer import TalkoDialerWebhookHandler
 from src.components.call_management.tata_tele.call_webhook import TalkoTataTeleWebhookHandler
 from src.components.call_operation.cdr_update import TalkoCDRUpdateTask
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.components.call_operation.vendor_cdr_gateway import TalkoVendorCDRGateway
 from src.components.cdr.constants import TalkoEntityType
 from src.components.cdr.dto import TalkoContract as cdr_contract
@@ -169,7 +170,7 @@ class TalkoCallService:
         self,
         call_data: call_contract.CallCreate,
         user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         notify_outbound_event: bool = False,
     ) -> call_contract.CallResponse:
         """
@@ -616,7 +617,7 @@ class TalkoCallService:
         except Exception as e:
             self.__logger.error(f"Missed-call callback failed for call_uuid={call_uuid}: {str(e)}")
 
-    def _resolve_vendor_config_id(self, partner_config: dict[str, Any], enable_ai_bridge: bool, partner_id: int) -> str:
+    def _resolve_vendor_config_id(self, partner_config: dict[str, Any], enable_ai_bridge: bool, partner_id: PartnerId) -> str:
         """Resolve vendor_config_id the same way initiate_call does.
 
         AI-bridge calls prefer the partner's ai_vendor_config_id and fall back
@@ -642,7 +643,7 @@ class TalkoCallService:
         self,
         call_id: str,
         destination_number: str,
-        partner_id: int,
+        partner_id: PartnerId,
         enable_ai_bridge: bool = False,
     ) -> dict[str, Any]:
         """
@@ -781,7 +782,7 @@ class TalkoCallService:
             # (partner_id = did_record["partner_id"]). Using the caller's
             # partner_id here would 404 whenever a partner is (validly) using
             # a DID assigned to a different partner.
-            did_partner_id: int | None = did_record.get("partner_id")
+            did_partner_id: PartnerId | None = did_record.get("partner_id")
             if not did_partner_id:
                 raise ValueError(f"partner_id missing on DID {caller_did}")
 
@@ -1140,7 +1141,7 @@ class TalkoCallService:
         await self._create_cdr_if_valid_target(
             target=target,
             request_data=request_data,
-            partner_id=cdr.get("partner_id", 0),
+            partner_id=cdr.get("partner_id", PLACEHOLDER_PARTNER_ID),
             agent_id=current_agent_id or 0,
             workspace_id=cdr.get("workspace_id"),
             agent_number=cdr.get("agent_number"),
@@ -1417,7 +1418,7 @@ class TalkoCallService:
         self,
         call_id: str,
         user_id: int | None,
-        partner_id: int,
+        partner_id: PartnerId,
         enable_ai_bridge: bool = False,
     ) -> call_contract.HangupCallResponse:
         """

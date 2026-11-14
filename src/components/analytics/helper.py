@@ -8,6 +8,7 @@ from src.components.analytics import constants as analytics_constants
 from src.components.analytics.builder import TalkoQueryBuilder
 from src.components.analytics.date_range_helper import TalkoDateRangeHelper
 from src.components.analytics.enums import TalkoMetric, TalkoTimeInterval
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.auto_format import safe_to_int
 
@@ -45,7 +46,7 @@ class TalkoCallTrendsHelper:
 
     async def prepare_query_params(  # NOSONAR
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         start_date: int | None,
         end_date: int | None,
         agents: list[int],

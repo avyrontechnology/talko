@@ -11,6 +11,8 @@ _PBKDF2_ALGO = "sha256"
 _PBKDF2_ITERATIONS = 600_000
 _JWT_ALGO = "HS256"
 
+from src.components.common.types import PartnerId
+
 
 def hash_password(raw_password: str) -> str:
     """Hash a password with a random salt. Returns a PHC-style string."""
@@ -43,7 +45,7 @@ def mint_talko_token(
     user_id: str,
     email: str,
     role: str,
-    partner_id: int | None,
+    partner_id: PartnerId | None,
     ttl_hours: int = 72,
 ) -> str:
     """Mint a Talko-native JWT (distinguished from console JWTs by issuer)."""
@@ -57,8 +59,8 @@ def mint_talko_token(
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(hours=ttl_hours)).timestamp()),
     }
-    if partner_id:
-        claims["partner_id"] = int(partner_id)
+    if partner_id is not None:
+        claims["partner_id"] = partner_id
     return jwt.encode(claims, secret, algorithm=_JWT_ALGO)
 
 

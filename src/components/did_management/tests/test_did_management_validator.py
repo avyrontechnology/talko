@@ -6,6 +6,7 @@ from bson import ObjectId
 from src.components.did_management.validator import TalkoDidValidator
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
 from src.components.vendor_config.repository import TalkoVendorConfigRepository
+from src.components.common.types import PLACEHOLDER_PARTNER_ID
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 
@@ -77,7 +78,7 @@ class TestDidValidator:
     ):
         # Arrange
         vendor_id = "507f1f77bcf86cd799439011"
-        partner_id = 0  # Placeholder partner_id
+        partner_id = PLACEHOLDER_PARTNER_ID  # Placeholder partner_id
         did_data = {
             "did_number": "12345",
             "vendor_id": vendor_id,

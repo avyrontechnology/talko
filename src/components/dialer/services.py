@@ -5,6 +5,7 @@ from bson import ObjectId
 
 from src.components.dialer import messages as dialer_messages
 from src.components.dialer.dto import TalkoContract
+from src.components.common.types import PartnerId
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
 from src.components.vendor_config.repository import TalkoVendorConfigRepository
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
@@ -39,7 +40,7 @@ class TalkoDialerService:
             limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
         )
 
-    async def fetch_lead_lists(self, partner_id: int) -> dict[str, Any]:
+    async def fetch_lead_lists(self, partner_id: PartnerId) -> dict[str, Any]:
         """
         Fetches available lead lists from the dialer vendor for a specific partner.
 
@@ -139,7 +140,7 @@ class TalkoDialerService:
             )
             raise TalkoBadRequestError(dialer_messages.INTERNAL_ERROR_WHILE_PROCESSING_LEAD_LISTS.format(str(e)))
 
-    async def bulk_create_leads(self, partner_id: int, list_id: str, payload: dict) -> dict[str, Any]:
+    async def bulk_create_leads(self, partner_id: PartnerId, list_id: str, payload: dict) -> dict[str, Any]:
         """
         Uploads multiple leads to a specific lead list on the dialer platform.
 

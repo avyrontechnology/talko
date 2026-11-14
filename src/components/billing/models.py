@@ -1,5 +1,6 @@
 from pydantic import ConfigDict, Field
 
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
@@ -21,7 +22,7 @@ class TalkoRateCardModel(TalkoTimestampedModel):
 class TalkoLedgerModel(TalkoTimestampedModel):
     """Balance account for a partner or a client (client_id wins when set)."""
 
-    partner_id: int = Field(description="Owning partner ID")
+    partner_id: PartnerId = Field(description="Owning partner ID")
     client_id: str | None = Field(default=None, description="Client _id for client-scoped ledgers")
     balance: float = Field(default=0)
     currency: str = Field(default="INR")
@@ -40,7 +41,7 @@ class TalkoLedgerModel(TalkoTimestampedModel):
 class TalkoTransactionModel(TalkoTimestampedModel):
     """Immutable money movement. call_id unique per debit (idempotency)."""
 
-    partner_id: int
+    partner_id: PartnerId
     client_id: str | None = None
     kind: str = Field(description="debit | credit | topup")
     amount: float = Field(description="Signed amount (debits negative)")

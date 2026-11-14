@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from src.components.common.types import PartnerId
 from src.components.user_auth.models import TalkoUserRole
 
 # Same strength rule as console signup.
@@ -35,7 +36,7 @@ class TalkoContract:
         phone: str | None = Field(default=None, max_length=20)
         password: str = Field(..., min_length=8, max_length=128)
         role: str = TalkoUserRole.VIEWER
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
 
         @field_validator("password")
         @classmethod
@@ -73,12 +74,12 @@ class TalkoContract:
         name: str
         phone: str | None = None
         role: str
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         is_active: bool
 
     class UpdateUser(BaseModel):
         role: str | None = None
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         is_active: bool | None = None
 
         @field_validator("role")

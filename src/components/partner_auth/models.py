@@ -1,8 +1,9 @@
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
 class TalkoPartnerApiKeyModel(TalkoTimestampedModel):
-    partner_id: int
+    partner_id: PartnerId
     key_prefix: str  # e.g. "tkp_live_ab12cd34" — safe to display, never the full key
     key_hash: str  # SHA-256 hex digest of the full raw key; the raw key is never stored
     label: str | None = None

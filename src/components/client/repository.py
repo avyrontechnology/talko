@@ -3,6 +3,7 @@ from typing import Any
 from bson import ObjectId
 
 from src.components.client.models import TalkoClientModel
+from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -40,7 +41,7 @@ class TalkoClientRepository:
             self.__logger.error(f"Failed to list all clients: {str(e)}")
             raise
 
-    async def find_by_partner(self, partner_id: int, active_only: bool = False) -> list[dict[str, Any]]:
+    async def find_by_partner(self, partner_id: PartnerId, active_only: bool = False) -> list[dict[str, Any]]:
         try:
             query: dict[str, Any] = {"partner_id": partner_id}
             if active_only:
@@ -51,7 +52,7 @@ class TalkoClientRepository:
             self.__logger.error(f"Failed to list clients for partner {partner_id}: {str(e)}")
             raise
 
-    async def find_by_name(self, partner_id: int, name: str) -> dict[str, Any] | None:
+    async def find_by_name(self, partner_id: PartnerId, name: str) -> dict[str, Any] | None:
         try:
             async with self.__db_manager.collection(TalkoClientModel.CollectionName.CLIENT) as collection:
                 return await collection.find_one({"partner_id": partner_id, "name": name})

@@ -5,6 +5,7 @@ from src.components.partner_auth.constant import (
     RATE_LIMIT_MAX_REQUESTS_PER_WINDOW,
     RATE_LIMIT_WINDOW_SECONDS,
 )
+from src.components.common.types import PartnerId
 from src.core.redis import TalkoRedisCache
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
@@ -20,7 +21,7 @@ class TalkoPartnerApiKeyRateLimiter:
         self.__cache_helper = cache_helper
         self.__logger = logger
 
-    async def check(self, partner_id: int) -> bool:
+    async def check(self, partner_id: PartnerId) -> bool:
         window = int(time.time()) // RATE_LIMIT_WINDOW_SECONDS
         key = f"partner_rl:{partner_id}:{window}"
         count = await self.__cache_helper.incr_with_ttl(

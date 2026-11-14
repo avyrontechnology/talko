@@ -5,6 +5,7 @@ from src.components.client.dto import TalkoContract
 from src.components.client.message import SOMETHING_WENT_WRONG
 from src.components.client.services import TalkoClientService
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoForbiddenPermissionResponse,
@@ -74,7 +75,7 @@ class TalkoClientController:
     @inject
     async def list_clients(
         request: Request,
-        partner_id: int | None = Query(None),
+        partner_id: PartnerId | None = Query(None),
         active_only: bool = Query(False),
         client_service: TalkoClientService = Depends(Provide[TalkoContainer.client_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),

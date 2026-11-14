@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Path, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoAcceptedResponse,
     TalkoBadRequestResponse,
@@ -46,7 +47,7 @@ class TalkoDialerController:
             talko_service_logger.info("Fetch all lead lists API called.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
             talko_service_logger.info(f"User: {user_id}, partner: {partner_id}, Fetch all lead lists API initiated.")
 
@@ -90,7 +91,7 @@ class TalkoDialerController:
             talko_service_logger.info(f"Bulk create leads API called for list_id: {list_id}.")
             current_user_data: dict = request.state.user
             user_id: int = current_user_data.get(TalkoCurrentUserMap.USER_ID)
-            partner_id: int = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
+            partner_id: PartnerId = current_user_data.get(TalkoCurrentUserMap.PARTNER_ID)
 
             talko_service_logger.info(
                 f"User: {user_id}, partner: {partner_id}, Bulk create leads API initiated for list_id: {list_id} "

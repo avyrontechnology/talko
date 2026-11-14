@@ -10,6 +10,7 @@ from src.components.analytics.dto import (
 from src.components.analytics.repositories import TalkoAnalyticsRepository
 from src.components.common.user_hierarchy import TalkoUserHierarchy
 from src.grpc_client.client_services.auth_service_client import TalkoAuthServiceClient
+from src.components.common.types import PartnerId
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.enums import TalkoUserRoleHierarchy
 
@@ -62,7 +63,7 @@ class TalkoAnalyticsProcessor:
     async def _get_agent_call_analytics(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         request_data: TalkoAgentCallAnalyticsRequest,
         limit: int,
         offset: int,
@@ -100,7 +101,7 @@ class TalkoAnalyticsProcessor:
     async def _get_total_agent_talk_time(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         request_data: TalkoTotalAgentTalkTimeRequest,
         limit: int,
         offset: int,
@@ -141,7 +142,7 @@ class TalkoAnalyticsProcessor:
     async def _get_agent_talk_time_distribution(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         request_data: TalkoAgentTalkTimeDistributionRequest,
         limit: int,
         offset: int,
@@ -180,7 +181,7 @@ class TalkoAnalyticsProcessor:
     async def _get_partner_workspace(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         request_data: TalkoPartnerWorkspaceRequest,
         limit: int,
         offset: int,
@@ -220,7 +221,7 @@ class TalkoAnalyticsProcessor:
     async def _get_dashboard_call_trends(
         self,
         current_user_id: int,
-        partner_id: int,
+        partner_id: PartnerId,
         request_data: TalkoDashboardFollowupTrendsRequest,
         limit: int,
         offset: int,

@@ -16,6 +16,7 @@ from src.components.call_agent_map.models import (
 )
 from src.components.call_agent_map.repository import TalkoAgentMappingRepository
 from src.components.call_agent_map.validation import TalkoAgentMapperValidator
+from src.components.common.types import PartnerId
 from src.components.partner_config.message import PARTNER_CONFIG_MISSING
 from src.components.partner_config.repository import TalkoPartnerConfigRepository
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
@@ -38,7 +39,7 @@ class TalkoAgentMappingService:
         self.partner_config_repository = partner_config_repository
         self.validation = validation
 
-    async def get_assigned_did(self, agent_id: int, partner_id: int, active_did_pool: list) -> str:
+    async def get_assigned_did(self, agent_id: int, partner_id: PartnerId, active_did_pool: list) -> str:
         """
         Retrieves the assigned DID for an agent, either from mapping or key-based round-robin.
 
@@ -62,7 +63,7 @@ class TalkoAgentMappingService:
         raise TalkoResourceNotFound("No valid DID found for agent")
 
     async def create_agent_did_mapping(
-        self, agent_id: int, partner_id: int
+        self, agent_id: int, partner_id: PartnerId
     ) -> TalkoContract.AgentDidMappingCreationResponse:
         """
         Creates a new agent DID mapping.
@@ -145,7 +146,7 @@ class TalkoAgentMappingService:
 
     async def create_agent_workspace_mapping(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         workspace_id: int,
         agent_id: int,
         agent_number: str | None = None,
@@ -204,7 +205,7 @@ class TalkoAgentMappingService:
             raise
 
     async def get_agents_by_workspace(
-        self, workspace_id: int, partner_id: int
+        self, workspace_id: int, partner_id: PartnerId
     ) -> list[TalkoContract.AgentWorkspaceMappingResponse]:
         """
         Fetch all agents mapped to a given workspace and partner.
@@ -238,7 +239,7 @@ class TalkoAgentMappingService:
             raise
 
     async def update_is_active_by_workspace_and_partner_id(
-        self, partner_id: int, workspace_id: int, is_active: bool
+        self, partner_id: PartnerId, workspace_id: int, is_active: bool
     ) -> int:
         """
         Update active/inactive for a given workspace and partner.

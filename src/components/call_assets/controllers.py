@@ -6,6 +6,7 @@ from src.components.call_assets.services import TalkoAssetService
 from src.components.common.responses import TalkoBadRequestResponse, TalkoResourceNotFoundResponse
 from src.components.rbac.permission_dependency import TalkoPermissionDependency
 from src.components.rbac.permission_injector import permission_check
+from src.components.common.types import PartnerId
 from src.core.container import TalkoContainer
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -25,7 +26,7 @@ class TalkoAssetsController:
     @permission_check(TalkoPermissionDependency)
     @inject
     async def get_digital_assets(
-        partner_id: int,
+        partner_id: PartnerId,
         asset_type: str,
         asset_service: TalkoAssetService = Depends(Provide[TalkoContainer.assets_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),

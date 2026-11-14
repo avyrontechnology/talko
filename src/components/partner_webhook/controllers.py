@@ -2,6 +2,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.components.common.constants import TalkoCurrentUserMap
+from src.components.common.types import PartnerId
 from src.components.common.responses import (
     TalkoBadRequestResponse,
     TalkoInternalServerErrorResponse,
@@ -59,7 +60,7 @@ class TalkoPartnerWebhookController:
     @inject
     async def update_webhook_config(
         request: Request,
-        partner_id: int,
+        partner_id: PartnerId,
         data: TalkoContract.WebhookConfigUpdate,
         partner_webhook_service: TalkoPartnerWebhookService = Depends(Provide[TalkoContainer.partner_webhook_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
@@ -81,7 +82,7 @@ class TalkoPartnerWebhookController:
     @inject
     async def get_webhook_config(
         request: Request,
-        partner_id: int,
+        partner_id: PartnerId,
         partner_webhook_service: TalkoPartnerWebhookService = Depends(Provide[TalkoContainer.partner_webhook_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ):
@@ -99,7 +100,7 @@ class TalkoPartnerWebhookController:
     @inject
     async def list_deliveries(
         request: Request,
-        partner_id: int = Query(...),
+        partner_id: PartnerId = Query(...),
         limit: int = Query(DEFAULT_DELIVERY_ATTEMPTS_LIMIT),
         partner_webhook_service: TalkoPartnerWebhookService = Depends(Provide[TalkoContainer.partner_webhook_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),

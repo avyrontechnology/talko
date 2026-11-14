@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+from src.components.common.types import PartnerId
+
 
 class TalkoContract:
     class RateCardCreate(BaseModel):
@@ -17,7 +19,7 @@ class TalkoContract:
         is_active: bool = True
 
     class TopupRequest(BaseModel):
-        partner_id: int
+        partner_id: PartnerId
         amount: float
         client_id: str | None = None
         currency: str = "INR"
@@ -26,7 +28,7 @@ class TalkoContract:
 
     class LedgerResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         client_id: str | None = None
         balance: float
         currency: str
@@ -34,7 +36,7 @@ class TalkoContract:
 
     class TransactionResponse(BaseModel):
         id: str
-        partner_id: int
+        partner_id: PartnerId
         client_id: str | None = None
         kind: str
         amount: float

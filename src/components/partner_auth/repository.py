@@ -1,3 +1,4 @@
+from src.components.common.types import PartnerId
 from src.components.partner_auth.models import TalkoPartnerApiKeyModel
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -32,7 +33,7 @@ class TalkoPartnerApiKeyRepository:
             self.logger.error(f"Failed to find partner api key by hash: {str(e)}")
             raise
 
-    async def find_all_by_partner_id(self, partner_id: int) -> list[dict]:
+    async def find_all_by_partner_id(self, partner_id: PartnerId) -> list[dict]:
         try:
             async with self.db_manager.collection(
                 TalkoPartnerApiKeyModel.CollectionName.PARTNER_API_KEYS

@@ -4,12 +4,13 @@ from pydantic import BaseModel, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from src.components.call_management.enums import TalkoOutboundType
+from src.components.common.types import PartnerId
 
 
 class TalkoContract:
     class CallCreate(BaseModel):
         workspace_id: int | None = None
-        partner_id: int | None = None
+        partner_id: PartnerId | None = None
         number_type: str | None = None
         lead_secret: str | None = None
         cloud_agent_number: str | None = None

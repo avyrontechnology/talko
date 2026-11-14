@@ -11,6 +11,7 @@ from src.components.custom_field.message import (
 )
 from src.components.custom_field.repository import TalkoCustomFieldRepository
 from src.components.custom_field.validation import TalkoCustomFieldValidator
+from src.components.common.types import PartnerId
 from src.exceptions import TalkoBadRequestError
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
@@ -35,7 +36,7 @@ class TalkoCustomFieldService:
         self.__validator = validator
 
     async def create_custom_field(
-        self, partner_id: int, field: TalkoContract.CustomFieldCreate
+        self, partner_id: PartnerId, field: TalkoContract.CustomFieldCreate
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
         self.__logger.info(f"Creating custom field for partner {partner_id}: {field}")
 
@@ -62,7 +63,7 @@ class TalkoCustomFieldService:
 
         return TalkoContract.CustomFieldCreationUpdationResponse(id=field_id, message=CUSTOM_FIELD_CREATED_SUCCESSFULLY)
 
-    async def get_custom_fields(self, partner_id: int, entity_type: str) -> list[TalkoContract.CustomFieldResponse]:
+    async def get_custom_fields(self, partner_id: PartnerId, entity_type: str) -> list[TalkoContract.CustomFieldResponse]:
         self.__logger.info(f"Listing custom fields for partner {partner_id}, entity_type {entity_type}")
         fields: list[dict[str, Any]] = await self.__repository.find_all(partner_id, entity_type)
 
@@ -75,7 +76,7 @@ class TalkoCustomFieldService:
 
     async def update_custom_field(
         self,
-        partner_id: int,
+        partner_id: PartnerId,
         field_id: str,
         update: TalkoContract.CustomFieldUpdate,
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
@@ -100,7 +101,7 @@ class TalkoCustomFieldService:
         )
 
     async def delete_custom_field(
-        self, partner_id: int, field_id: str
+        self, partner_id: PartnerId, field_id: str
     ) -> TalkoContract.CustomFieldCreationUpdationResponse:
         self.__logger.info(f"Soft-deleting custom field {field_id} for partner {partner_id}")
         try:

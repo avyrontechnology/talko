@@ -1,5 +1,6 @@
 from src.components.call_assets.messages import INVALID_ASSET_TYPE
 from src.components.call_assets.repository import TalkoAssetRepository
+from src.components.common.types import PartnerId
 from src.components.digital_assets.constants import TalkoDigitalAssetEnum
 from src.components.digital_assets.storage.helper import TalkoStorageHelper
 from src.components.digital_assets.utils import TalkoDigitalAssetUtils
@@ -19,7 +20,7 @@ class TalkoAssetService:
         self.__repository: TalkoAssetRepository = repository
         self.__logger: TalkoServiceLogger = logger
 
-    async def get_digital_asset_details(self, partner_id: int, asset_type: str) -> dict:
+    async def get_digital_asset_details(self, partner_id: PartnerId, asset_type: str) -> dict:
         """
         Fetch the details of a digital asset by its ID and Type.
 

@@ -1,10 +1,11 @@
 from pydantic import Field
 
+from src.components.common.types import PartnerId
 from src.utils.timestamped_model import TalkoTimestampedModel
 
 
 class TalkoPartnerWebhookConfigModel(TalkoTimestampedModel):
-    partner_id: int
+    partner_id: PartnerId
     url: str
     is_active: bool = True
     signing_secret_encrypted: str  # Fernet ciphertext — read back at delivery time to sign
@@ -16,7 +17,7 @@ class TalkoPartnerWebhookConfigModel(TalkoTimestampedModel):
 
 
 class TalkoWebhookDeliveryAttemptModel(TalkoTimestampedModel):
-    partner_id: int
+    partner_id: PartnerId
     event_type: str
     event_id: str  # uuid4, stable across retries of the same logical event
     url: str

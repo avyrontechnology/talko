@@ -10,6 +10,7 @@ from src.components.billing.models import (
 )
 from src.components.billing.repository import TalkoBillingRepository, billed_minutes
 from src.components.call_management.repository import TalkoCallRepository
+from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
 from src.core.environment import TalkoENV
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
@@ -88,13 +89,13 @@ class TalkoBillingService:
         self.__logger.info(f"Topup partner={payload.partner_id} amount={payload.amount}")
         return self._doc_to_ledger(ledger)
 
-    async def get_ledger(self, partner_id: int, client_id: str | None = None) -> TalkoContract.LedgerResponse:
+    async def get_ledger(self, partner_id: PartnerId, client_id: str | None = None) -> TalkoContract.LedgerResponse:
         doc = await self.__repository.get_ledger(partner_id, client_id)
         if not doc:
             raise TalkoResourceNotFound(f"No ledger for partner {partner_id}")
         return self._doc_to_ledger(doc)
 
-    async def list_transactions(self, partner_id: int, limit: int = 50) -> list[TalkoContract.TransactionResponse]:
+    async def list_transactions(self, partner_id: PartnerId, limit: int = 50) -> list[TalkoContract.TransactionResponse]:
         return [self._doc_to_txn(d) for d in await self.__repository.list_transactions(partner_id, limit)]
 
     def check_balance(self, ledger: dict) -> None:
@@ -118,7 +119,7 @@ class TalkoBillingService:
         currency = str((card or {}).get("currency", "INR"))
         minutes = billed_minutes(cdr.get("talk_time"), cdr.get("total_call_duration"))
         amount = round(per_call + per_min * minutes, 2)
-        partner_id = cdr.get("partner_id") or 0
+        partner_id = cdr.get("partner_id") or PLACEHOLDER_PARTNER_ID
         if TalkoENV.TALKO_CENTRAL_BILLING:
             return await self.__price_call_central(
                 call_id, partner_id, amount, currency, minutes
@@ -129,14 +130,14 @@ class TalkoBillingService:
             raise TalkoBadRequestError(CALL_ALREADY_PRICED)
         now = self.__datetime_util.get_current_time()
         ledger = await self.__repository.adjust_ledger(
-            partner_id=int(partner_id) if partner_id else 0,
+            partner_id=partner_id,
             amount=-amount,
             client_id=client_id,
             currency=currency,
         )
         await self.__repository.insert_transaction(
             TalkoTransactionModel(
-                partner_id=int(partner_id) if partner_id else 0,
+                partner_id=partner_id,
                 client_id=client_id,
                 kind="debit",
                 amount=-amount,
