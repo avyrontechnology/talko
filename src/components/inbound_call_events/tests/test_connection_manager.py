@@ -1,8 +1,9 @@
 import asyncio
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from redis.exceptions import ResponseError
 
 from src.components.inbound_call_events.connection_manager import TalkoInboundCallEventBroker
 from src.components.inbound_call_events.constants import INBOUND_CALL_EVENTS_CHANNEL
@@ -164,3 +165,90 @@ class TestInboundCallEventBrokerLifecycle:
         assert broker._TalkoInboundCallEventBroker__listener_task is first_task
 
         await broker.stop()
+
+
+class TestInboundCallEventBrokerBackoff:
+    @pytest.mark.asyncio
+    async def test_quota_exceeded_error_backs_off_for_minutes_not_seconds(self):
+        broker, redis_pool, _ = make_broker()
+        pubsub = MagicMock()
+        pubsub.subscribe = AsyncMock(
+            side_effect=[
+                ResponseError("max requests limit exceeded. Limit: 500000, Usage: 500000."),
+                asyncio.CancelledError(),
+            ]
+        )
+        redis_pool.pubsub = MagicMock(return_value=pubsub)
+
+        sleep_calls = []
+
+        async def fake_sleep(seconds):
+            sleep_calls.append(seconds)
+
+        with patch(
+            "src.components.inbound_call_events.connection_manager.asyncio.sleep", fake_sleep
+        ):
+            with pytest.raises(asyncio.CancelledError):
+                await broker._TalkoInboundCallEventBroker__listen()
+
+        # A quota error retried every couple seconds just burns more of the
+        # same exhausted quota — it must back off for minutes instead.
+        assert sleep_calls == [300]
+
+    @pytest.mark.asyncio
+    async def test_generic_errors_back_off_exponentially_with_a_cap(self):
+        broker, redis_pool, _ = make_broker()
+        pubsub = MagicMock()
+        pubsub.subscribe = AsyncMock(
+            side_effect=[
+                Exception("boom 1"),
+                Exception("boom 2"),
+                Exception("boom 3"),
+                asyncio.CancelledError(),
+            ]
+        )
+        redis_pool.pubsub = MagicMock(return_value=pubsub)
+
+        sleep_calls = []
+
+        async def fake_sleep(seconds):
+            sleep_calls.append(seconds)
+
+        with patch(
+            "src.components.inbound_call_events.connection_manager.asyncio.sleep", fake_sleep
+        ):
+            with pytest.raises(asyncio.CancelledError):
+                await broker._TalkoInboundCallEventBroker__listen()
+
+        assert sleep_calls == [2, 4, 8]
+
+    @pytest.mark.asyncio
+    async def test_backoff_resets_after_a_successful_resubscribe(self):
+        broker, redis_pool, _ = make_broker()
+        pubsub = MagicMock()
+        pubsub.subscribe = AsyncMock(side_effect=[None, None, asyncio.CancelledError()])
+
+        raise_count = {"n": 0}
+
+        async def flaky_listen():
+            raise_count["n"] += 1
+            raise Exception(f"listen boom {raise_count['n']}")
+            yield  # pragma: no cover — unreachable, keeps this an async generator
+
+        pubsub.listen = flaky_listen
+        redis_pool.pubsub = MagicMock(return_value=pubsub)
+
+        sleep_calls = []
+
+        async def fake_sleep(seconds):
+            sleep_calls.append(seconds)
+
+        with patch(
+            "src.components.inbound_call_events.connection_manager.asyncio.sleep", fake_sleep
+        ):
+            with pytest.raises(asyncio.CancelledError):
+                await broker._TalkoInboundCallEventBroker__listen()
+
+        # Each subscribe succeeds before listen() fails, so the backoff
+        # resets every time instead of compounding across unrelated retries.
+        assert sleep_calls == [2, 2]

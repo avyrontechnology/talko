@@ -4,6 +4,7 @@ from collections import defaultdict
 from typing import Any
 
 from fastapi import WebSocket
+from redis.exceptions import RedisError
 from starlette_context import request_cycle_context
 
 from src.components.inbound_call_events.constants import INBOUND_CALL_EVENTS_CHANNEL
@@ -12,6 +13,12 @@ from src.loggers.talko_service_logger import TalkoServiceLogger
 
 SEND_TIMEOUT_SECONDS = 5
 _LISTENER_RETRY_DELAY_SECONDS = 2
+_LISTENER_MAX_RETRY_DELAY_SECONDS = 60
+# Upstash request-quota errors don't self-heal on a fast retry: every
+# attempt to reconnect is itself a request against the same exhausted
+# quota, so hammering it every couple seconds only delays recovery and
+# starves other endpoints (e.g. auth token lookups) of the same budget.
+_QUOTA_EXCEEDED_RETRY_DELAY_SECONDS = 300
 
 
 class TalkoInboundCallEventBroker:
@@ -64,11 +71,13 @@ class TalkoInboundCallEventBroker:
             self.__listener_task = None
 
     async def __listen(self) -> None:
+        retry_delay = _LISTENER_RETRY_DELAY_SECONDS
         while True:
             try:
                 pubsub = self.__redis_pool.pubsub()
                 await pubsub.subscribe(INBOUND_CALL_EVENTS_CHANNEL)
                 self.__logger.info(f"Subscribed to {INBOUND_CALL_EVENTS_CHANNEL}")
+                retry_delay = _LISTENER_RETRY_DELAY_SECONDS  # reconnect worked; reset backoff
                 async for message in pubsub.listen():
                     if message.get("type") != "message":
                         continue
@@ -76,8 +85,16 @@ class TalkoInboundCallEventBroker:
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                self.__logger.error(f"Inbound call event listener error, retrying: {str(e)}")
-                await asyncio.sleep(_LISTENER_RETRY_DELAY_SECONDS)
+                if isinstance(e, RedisError) and "max requests limit exceeded" in str(e):
+                    self.__logger.error(
+                        f"Inbound call event listener: Redis quota exhausted, "
+                        f"backing off {_QUOTA_EXCEEDED_RETRY_DELAY_SECONDS}s: {e}"
+                    )
+                    await asyncio.sleep(_QUOTA_EXCEEDED_RETRY_DELAY_SECONDS)
+                    continue
+                self.__logger.error(f"Inbound call event listener error, retrying in {retry_delay}s: {str(e)}")
+                await asyncio.sleep(retry_delay)
+                retry_delay = min(retry_delay * 2, _LISTENER_MAX_RETRY_DELAY_SECONDS)
 
     async def __dispatch(self, raw_message: Any) -> None:
         try:
