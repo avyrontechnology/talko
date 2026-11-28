@@ -11,7 +11,15 @@ enable_utc: Ensures UTC is used for all time-related operations in Celery.
 from src.core.environment import TalkoENV
 
 # Celery configuration constants
-REDIS_URL = f"{TalkoENV.CACHE_PROTOCOL}://{TalkoENV.CACHE_USERNAME}:{TalkoENV.CACHE_PASSWORD}@{TalkoENV.CACHE_HOST}:{TalkoENV.CACHE_PORT}/{TalkoENV.CACHE_DB}?ssl_cert_reqs=CERT_NONE"
+# ssl_cert_reqs is only a valid query param on the rediss:// (TLS) scheme —
+# appending it unconditionally breaks a plain redis:// connection with
+# "SSL connection parameters have been provided but the specified URL
+# scheme is redis://".
+_REDIS_URL_SSL_SUFFIX = "?ssl_cert_reqs=CERT_NONE" if TalkoENV.CACHE_PROTOCOL == "rediss" else ""
+REDIS_URL = (
+    f"{TalkoENV.CACHE_PROTOCOL}://{TalkoENV.CACHE_USERNAME}:{TalkoENV.CACHE_PASSWORD}"
+    f"@{TalkoENV.CACHE_HOST}:{TalkoENV.CACHE_PORT}/{TalkoENV.CACHE_DB}{_REDIS_URL_SSL_SUFFIX}"
+)
 
 APP_NAME = TalkoENV.SERVICE_NAME
 
