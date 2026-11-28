@@ -130,6 +130,12 @@ class TalkoPartnerConfigController:
                 talko_service_logger.warning("Console gRPC unavailable for list_console_partners")
                 return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)
             partners = await grpc_client.list_partners(active_only=True)
+            if partners is None:
+                # Client fails closed (None) on exhausted retries/transport
+                # errors rather than raising — same convention as
+                # get_partner_details elsewhere in this client.
+                talko_service_logger.warning("list_partners returned None (console gRPC call failed)")
+                return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)
             talko_service_logger.info(f"Retrieved {len(partners)} console partners.")
             return TalkoSuccessResponse(data=partners)
         except Exception as e:
