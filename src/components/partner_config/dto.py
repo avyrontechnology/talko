@@ -36,6 +36,11 @@ class TalkoContract:
         enable_agent_reassignment_on_inactive: bool | None = None
         enable_inbound_round_robin: bool | None = None
 
+    class ConsolePartnerSummary(BaseModel):
+        partner_id: str
+        name: str
+        is_active: bool
+
     class PartnerConfigCreationUpdationResponse(BaseModel):
         id: str
         message: str

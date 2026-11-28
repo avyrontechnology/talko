@@ -28,6 +28,8 @@ service AuthService {
 
     // RPC to get partner details.
     rpc GetPartnerDetails (GetPartnerDetailsRequest) returns (GetPartnerDetailsResponse);
+    // RPC to list partners (lightweight summary, for pickers/dropdowns).
+    rpc ListPartners (ListPartnersRequest) returns (ListPartnersResponse);
     // RPC to get partner metadata details
     rpc GetPartnerMetaDataDetails (GetPartnerMetaDataDetailsRequest) returns (GetPartnerMetaDataDetailsResponse);
     // RPC to get partner enabled services
@@ -220,6 +222,25 @@ message PartnerDetail {
     string company_legal_name = 14; // Legal company name
     string cin_no = 15;             // CIN number
     string gst_no = 16;             // GST number
+}
+
+// The request message for listing partners.
+message ListPartnersRequest {
+    MContext mcontext = 1;             // Metadata context.
+    optional bool is_active_only = 2;  // When true, excludes inactive partners.
+}
+
+// A lightweight partner summary, for pickers/dropdowns.
+message PartnerSummary {
+    string partner_id = 1;
+    string name = 2;
+    bool is_active = 3;
+}
+
+// The response message for listing partners.
+message ListPartnersResponse {
+    string message = 1;
+    repeated PartnerSummary partners = 2;
 }
 
 message GetPartnerMetaDataDetailsRequest{

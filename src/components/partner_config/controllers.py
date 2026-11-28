@@ -114,6 +114,28 @@ class TalkoPartnerConfigController:
             talko_service_logger.error(f"Unexpected error retrieving partner configs: {str(e)}")
             return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)
 
+    @router.get("/console-partners", response_model=list[TalkoContract.ConsolePartnerSummary])
+    @permission_check(TalkoPermissionDependency)
+    @inject
+    async def list_console_partners(
+        request: Request,
+        talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
+    ) -> list[TalkoContract.ConsolePartnerSummary]:
+        """
+        List partners from console-core, for the partner-config create picker.
+        """
+        try:
+            grpc_client = TalkoRPCServiceFactory.get_optional_service(TalkoGrpcServices.PARTNER)
+            if grpc_client is None:
+                talko_service_logger.warning("Console gRPC unavailable for list_console_partners")
+                return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)
+            partners = await grpc_client.list_partners(active_only=True)
+            talko_service_logger.info(f"Retrieved {len(partners)} console partners.")
+            return TalkoSuccessResponse(data=partners)
+        except Exception as e:
+            talko_service_logger.error(f"Unexpected error listing console partners: {str(e)}")
+            return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)
+
     @router.get("/{id}", response_model=TalkoContract.PartnerDataConfigResponse)
     @permission_check(TalkoPermissionDependency)
     @inject

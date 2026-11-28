@@ -43,6 +43,25 @@ class TalkoPartnerServiceClient(TalkoGRPCClient):
             raise
 
     @TalkoGRPCClient.call_with_retry
+    async def list_partners(self, active_only: bool = False):
+        """Lightweight partner summary list, for pickers/dropdowns."""
+        logger.info(f"Sending ListPartners request, active_only={active_only}")
+        request = auth_pb2.ListPartnersRequest(is_active_only=active_only)
+        try:
+            response = await self.stub.ListPartners(request)
+            return [
+                {
+                    "partner_id": p.partner_id,
+                    "name": p.name,
+                    "is_active": p.is_active,
+                }
+                for p in response.partners
+            ]
+        except AioRpcError as exc:
+            logger.error(f"Error during ListPartners call: {exc}")
+            raise
+
+    @TalkoGRPCClient.call_with_retry
     async def get_partner_meta_data(self, partner_id):
         """Console partner metadata (feature flags incl. talko enablement)."""
         pid = console_id_str(partner_id)
