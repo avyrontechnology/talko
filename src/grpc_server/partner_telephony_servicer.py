@@ -1,3 +1,5 @@
+import inspect
+
 from grpc import StatusCode
 
 from src.components.call_management.dto import TalkoContract as CallContract
@@ -12,6 +14,23 @@ class _Unauthenticated(Exception):
     pass
 
 
+async def _resolve(provider_call):
+    """Call a container provider and await it if it resolved async.
+
+    Depends(Provide[...]) (FastAPI's DI path) awaits nested async
+    providers transparently; calling a container provider directly, as
+    here, does not — some factories in this graph (call_service,
+    partner_api_key_service) have an async dependency somewhere in their
+    chain and hand back an unawaited Future/coroutine, others
+    (did_service) don't. Handling both keeps this correct regardless of
+    which specific providers happen to resolve async.
+    """
+    result = provider_call()
+    if inspect.isawaitable(result):
+        return await result
+    return result
+
+
 class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServiceServicer):
     """gRPC replacement for the REST endpoints voiceai's trunk/engine used to
     call directly: POST /call, GET /dids/list-dids, GET /dids/list-ai-agent-dids.
@@ -21,7 +40,7 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
         self.__container = container
 
     async def __resolve_partner_id(self, talko_api_key: str) -> str:
-        api_key_service = self.__container.partner_api_key_service()
+        api_key_service = await _resolve(self.__container.partner_api_key_service)
         resolved = await api_key_service.validate_and_get_partner(talko_api_key)
         if resolved is None:
             raise _Unauthenticated("Invalid Talko partner key.")
@@ -36,7 +55,7 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
                 enable_ai_bridge=True,
                 context_data={"voiceai_agent_id": request.voiceai_agent_id},
             )
-            call_service = self.__container.call_service()
+            call_service = await _resolve(self.__container.call_service)
             response: CallContract.CallResponse = await call_service.initiate_call(
                 call_data, user_id=None, partner_id=partner_id
             )
@@ -50,7 +69,7 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
     async def ListDids(self, request, context):
         try:
             partner_id = await self.__resolve_partner_id(request.talko_api_key)
-            did_service = self.__container.did_service()
+            did_service = await _resolve(self.__container.did_service)
             result = await did_service.list_dids(partner_id=partner_id, limit=request.limit or 200)
             dids = [
                 partner_telephony_pb2.DidItem(
@@ -69,7 +88,7 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
 
     async def ListAiAgentDids(self, request, context):
         try:
-            did_service = self.__container.did_service()
+            did_service = await _resolve(self.__container.did_service)
             items = await did_service.list_ai_agent_dids(request.partner_id)
             dids = [
                 partner_telephony_pb2.DidItem(

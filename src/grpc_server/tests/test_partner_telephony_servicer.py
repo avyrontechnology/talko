@@ -5,6 +5,7 @@ the server direction — a real client stub exercises the real servicer,
 with a mocked container standing in for Mongo-backed services.
 """
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import grpc
@@ -18,6 +19,21 @@ from src.pub import partner_telephony_pb2, partner_telephony_pb2_grpc
 VALID_KEY = "test-grpc-key"
 
 
+def _future(value):
+    """Wrap a value in an already-resolved Future.
+
+    Production's real container returns an unawaited Future from some
+    providers (call_service, partner_api_key_service) when called
+    directly — not from Depends(Provide[...]), which awaits nested async
+    providers transparently. A plain MagicMock return_value wouldn't
+    reproduce that and would hide the exact bug this shape caught live
+    (servicer called a method on a Future instead of the real service).
+    """
+    future = asyncio.get_event_loop().create_future()
+    future.set_result(value)
+    return future
+
+
 def make_container(
     *,
     partner_lookup: dict | None = {"partner_id": "p-1", "api_key_id": "k-1"},
@@ -26,13 +42,23 @@ def make_container(
     ai_agent_dids: list | None = None,
 ):
     container = MagicMock()
-    container.partner_api_key_service.return_value.validate_and_get_partner = AsyncMock(
-        return_value=partner_lookup
+
+    partner_api_key_svc = MagicMock()
+    partner_api_key_svc.validate_and_get_partner = AsyncMock(return_value=partner_lookup)
+    container.partner_api_key_service.return_value = _future(partner_api_key_svc)
+    # Future wraps the real mock for the servicer to await; assertions in tests
+    # need the mock itself (a Future has no .validate_and_get_partner), so stash
+    # a direct reference too.
+    container.partner_api_key_service.resolved = partner_api_key_svc
+
+    call_svc = MagicMock()
+    call_svc.initiate_call = AsyncMock(
+        return_value=call_response or MagicMock(id="call-123", message="Call placed successfully")
     )
-    container.call_service.return_value.initiate_call = AsyncMock(
-        return_value=call_response
-        or MagicMock(id="call-123", message="Call placed successfully")
-    )
+    container.call_service.return_value = _future(call_svc)
+    container.call_service.resolved = call_svc
+
+    # did_service resolves synchronously in production — no Future wrapper.
     container.did_service.return_value.list_dids = AsyncMock(
         return_value=list_dids_result
         or {"dids": [{"did_number": "919812345678", "status": "mapped", "partner_id": "p-1"}]}
@@ -98,8 +124,8 @@ class TestPlaceCall:
             metadata=_md(),
         )
         assert resp.call_id == "call-123"
-        container.call_service.return_value.initiate_call.assert_awaited_once()
-        _, kwargs = container.call_service.return_value.initiate_call.call_args
+        container.call_service.resolved.initiate_call.assert_awaited_once()
+        _, kwargs = container.call_service.resolved.initiate_call.call_args
         assert kwargs["partner_id"] == "p-1"
 
     @pytest.mark.asyncio
@@ -114,8 +140,8 @@ class TestPlaceCall:
             ),
             metadata=_md(),
         )
-        container.partner_api_key_service.return_value.validate_and_get_partner.assert_not_awaited()
-        _, kwargs = container.call_service.return_value.initiate_call.call_args
+        container.partner_api_key_service.resolved.validate_and_get_partner.assert_not_awaited()
+        _, kwargs = container.call_service.resolved.initiate_call.call_args
         assert kwargs["partner_id"] == "p-explicit"
 
     @pytest.mark.asyncio
