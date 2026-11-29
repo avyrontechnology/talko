@@ -1,0 +1,85 @@
+from grpc import StatusCode
+
+from src.components.call_management.dto import TalkoContract as CallContract
+from src.core.container import TalkoContainer
+from src.loggers.talko_service_logger import TalkoServiceLogger
+from src.pub import partner_telephony_pb2, partner_telephony_pb2_grpc
+
+logger = TalkoServiceLogger.get_logger()
+
+
+class _Unauthenticated(Exception):
+    pass
+
+
+class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServiceServicer):
+    """gRPC replacement for the REST endpoints voiceai's trunk/engine used to
+    call directly: POST /call, GET /dids/list-dids, GET /dids/list-ai-agent-dids.
+    """
+
+    def __init__(self, container: TalkoContainer):
+        self.__container = container
+
+    async def __resolve_partner_id(self, talko_api_key: str) -> str:
+        api_key_service = self.__container.partner_api_key_service()
+        resolved = await api_key_service.validate_and_get_partner(talko_api_key)
+        if resolved is None:
+            raise _Unauthenticated("Invalid Talko partner key.")
+        return resolved["partner_id"]
+
+    async def PlaceCall(self, request, context):
+        try:
+            partner_id = request.partner_id or await self.__resolve_partner_id(request.talko_api_key)
+            call_data = CallContract.CallCreate(
+                to_number=request.to_number,
+                dedicated_did=request.dedicated_did,
+                enable_ai_bridge=True,
+                context_data={"voiceai_agent_id": request.voiceai_agent_id},
+            )
+            call_service = self.__container.call_service()
+            response: CallContract.CallResponse = await call_service.initiate_call(
+                call_data, user_id=None, partner_id=partner_id
+            )
+            return partner_telephony_pb2.PlaceCallResponse(call_id=response.id, message=response.message)
+        except _Unauthenticated as exc:
+            await context.abort(StatusCode.UNAUTHENTICATED, str(exc))
+        except Exception as exc:
+            logger.error(f"PlaceCall failed: {exc}")
+            await context.abort(StatusCode.INTERNAL, "Call initiation failed.")
+
+    async def ListDids(self, request, context):
+        try:
+            partner_id = await self.__resolve_partner_id(request.talko_api_key)
+            did_service = self.__container.did_service()
+            result = await did_service.list_dids(partner_id=partner_id, limit=request.limit or 200)
+            dids = [
+                partner_telephony_pb2.DidItem(
+                    did_number=str(item.get("did_number", "")),
+                    status=str(item.get("status", "")),
+                    partner_id=str(item.get("partner_id", "")),
+                )
+                for item in result.get("dids", [])
+            ]
+            return partner_telephony_pb2.ListDidsResponse(message="Success", dids=dids)
+        except _Unauthenticated as exc:
+            await context.abort(StatusCode.UNAUTHENTICATED, str(exc))
+        except Exception as exc:
+            logger.error(f"ListDids failed: {exc}")
+            await context.abort(StatusCode.INTERNAL, "Listing DIDs failed.")
+
+    async def ListAiAgentDids(self, request, context):
+        try:
+            did_service = self.__container.did_service()
+            items = await did_service.list_ai_agent_dids(request.partner_id)
+            dids = [
+                partner_telephony_pb2.DidItem(
+                    did_number=str(item.get("did_number", "")),
+                    status=str(item.get("status", "")),
+                    partner_id=request.partner_id,
+                )
+                for item in items
+            ]
+            return partner_telephony_pb2.ListAiAgentDidsResponse(message="Success", dids=dids)
+        except Exception as exc:
+            logger.error(f"ListAiAgentDids failed: {exc}")
+            await context.abort(StatusCode.INTERNAL, "Listing AI-agent DIDs failed.")

@@ -7,6 +7,7 @@ from src.components.security.robots import TalkoRobotsController
 from src.config.swagger import TalkoSwaggerConfig
 from src.core.container import TalkoContainer
 from src.core.environment import TalkoENV
+from src.grpc_server.server import start_grpc_server
 from src.middlewares import allowed_middlewares
 from src.routes import TalkoRouter
 
@@ -49,9 +50,12 @@ async def lifespan(app: FastAPI):
 
     health_state["app"] = {"status": "ok"}
 
+    grpc_server = await start_grpc_server(container)
+
     yield
 
     # SHUTDOWN
+    await grpc_server.stop(grace=5)
     await inbound_call_event_broker.stop()
 
     try:

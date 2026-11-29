@@ -28,6 +28,16 @@ class TalkoENV:
     # Kill-switch: relay path (talko -> console-core -> plane) off by default.
     TALKO_RELAY_ENABLED = os.getenv("TALKO_RELAY_ENABLED", "false")
 
+    # ── talko gRPC (server direction: voiceai -> talko:TALKO_GRPC_PORT)
+    # PlaceCall/ListDids/ListAiAgentDids — the gRPC replacement for the REST
+    # calls voiceai's trunk/engine used to make directly against this service.
+    TALKO_GRPC_PORT = os.getenv("TALKO_GRPC_PORT", "50052")
+    # Shared service-to-service key this server's interceptor requires in
+    # incoming call metadata (distinct from CONSOLE_GRPC_API_KEY, which is
+    # for the opposite direction, and from each partner's own talko_api_key,
+    # which is a request field identifying WHICH partner, not transport auth).
+    TALKO_GRPC_API_KEY = os.getenv("TALKO_GRPC_API_KEY", "talko-key")
+
     MONGO_DB = os.getenv("MONGO_DB", "talkoservice")
     MONGO_USER = os.getenv("MONGO_USER", "jaggerbomb")
     MONGO_PASSWORD = os.getenv("MONGO_PASSWORD", "jaggerbomb")
