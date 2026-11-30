@@ -22,6 +22,7 @@ from src.components.rbac.permission_injector import permission_check
 from src.components.rbac.superadmin import (
     SUPERADMIN_SCOPE_HEADER,
     TalkoSuperadminDenied,
+    is_superadmin,
     resolve_effective_partner_id,
 )
 from src.core.container import TalkoContainer
@@ -260,6 +261,10 @@ class TalkoDIDController:
             description="Partial or full DID number search (e.g. 98765 or +9198765)",
         ),
         did_layer: str | None = Query(None, description="Filter by layer (external, internal)"),
+        include_pool: bool = Query(
+            False,
+            description="Superadmin only: also include unassigned wholesaler-pool DIDs (not yet owned by any partner)",
+        ),
         page: int = Query(1, ge=1, description="Page number"),
         limit: int = Query(20, ge=1, le=2000, description="Items per page"),
         did_service: TalkoDidManagementService = Depends(Provide[TalkoContainer.did_service]),
@@ -269,9 +274,18 @@ class TalkoDIDController:
             current_user = request.state.user
             user_id = current_user.get(TalkoCurrentUserMap.USER_ID)
             partner_id = current_user.get(TalkoCurrentUserMap.PARTNER_ID)
+
+            if include_pool:
+                grpc_client = TalkoRPCServiceFactory.get_optional_service(TalkoGrpcServices.AUTH)
+                if not await is_superadmin(request, grpc_client, talko_service_logger):
+                    return TalkoForbiddenPermissionResponse(
+                        detail="include_pool requires superadmin (ADMIN) role"
+                    )
+
             talko_service_logger.info(
                 f"User {user_id} calling list_dids - filters: status={status}, "
-                + f"partner={partner_id}, board={workspace_id}, did number={did_number}, page={page}, limit={limit}"
+                + f"partner={partner_id}, board={workspace_id}, did number={did_number}, "
+                + f"page={page}, limit={limit}, include_pool={include_pool}"
             )
 
             result: TalkoContract.DIDListResponse = await did_service.list_dids(
@@ -282,6 +296,7 @@ class TalkoDIDController:
                 page=page,
                 limit=limit,
                 did_layer=did_layer,
+                include_pool=include_pool,
             )
 
             return TalkoSuccessResponse(data=result)

@@ -647,19 +647,23 @@ class TalkoDidRepository:
         did_number: str | None = None,
         offset: int | None = None,
         limit: int | None = None,
+        include_pool: bool = False,
     ) -> list[dict[str, Any]]:
         """
         Fetch all DIDs for a specific partner, agent, workspace, vendor, and status.
+
+        include_pool additionally matches unassigned wholesaler-pool DIDs
+        (partner_id=PLACEHOLDER_PARTNER_ID) alongside the caller's own partner_id.
         """
 
         try:
             self.__logger.info(
-                f"Fetching DIDs for partner {partner_id}, agent {user_id}, workspace {workspace_id}, vendor {vendor_id}, vendor_config_id {vendor_config_id}, status {status}, did_number={did_number}, offset {offset}, limit {limit}"
+                f"Fetching DIDs for partner {partner_id}, agent {user_id}, workspace {workspace_id}, vendor {vendor_id}, vendor_config_id {vendor_config_id}, status {status}, did_number={did_number}, offset {offset}, limit {limit}, include_pool={include_pool}"
             )
 
             # Base query
             query: dict[str, Any] = {
-                "partner_id": partner_id,
+                "partner_id": {"$in": [partner_id, PLACEHOLDER_PARTNER_ID]} if include_pool else partner_id,
                 "is_active": True,
                 "did_type": TalkoDIDType.NORMAL.value,
             }

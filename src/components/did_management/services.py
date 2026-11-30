@@ -750,6 +750,7 @@ class TalkoDidManagementService:
         page: int = 1,
         limit: int = 20,
         did_layer: str | None = None,
+        include_pool: bool = False,
     ) -> dict[str, Any]:
         """
         List DIDs for a partner with optional filters and pagination.
@@ -818,6 +819,7 @@ class TalkoDidManagementService:
             did_number=did_number,
             offset=page,
             limit=limit,
+            include_pool=include_pool,
         )
 
         self.__logger.debug(f"Fetched DIDs from repository: total: {total}, docs count: {len(docs)}")

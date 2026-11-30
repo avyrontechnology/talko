@@ -966,6 +966,25 @@ class TestGetDidsByPartner:
         mock_logger.error.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_include_pool_matches_placeholder_partner_too(self, did_repository, mock_db_manager, mock_logger):
+        partner_id = 1
+        cursor = self._cursor([])
+        col = AsyncMock()
+        col.count_documents = AsyncMock(return_value=0)
+        col.find = Mock(return_value=cursor)
+        _wire(mock_db_manager, col)
+
+        await did_repository.get_dids_by_partner(partner_id, include_pool=True)
+
+        expected_query = {
+            "partner_id": {"$in": [partner_id, PLACEHOLDER_PARTNER_ID]},
+            "is_active": True,
+            "did_type": TalkoDIDType.NORMAL.value,
+        }
+        col.count_documents.assert_awaited_once_with(expected_query)
+        col.find.assert_called_once_with(expected_query)
+
+    @pytest.mark.asyncio
     async def test_success_with_pagination(self, did_repository, mock_db_manager, mock_logger):
         partner_id, offset, limit = 1, 2, 5
         cursor = self._cursor([{"did_number": "33333"}])

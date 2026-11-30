@@ -1311,6 +1311,18 @@ class TestListDids:
         kw = mock_did_repository.get_dids_by_partner.call_args[1]
         assert kw["status"] == TalkoDIDStatus.COOLDOWN_COMPLETED.value
 
+    async def test_include_pool_defaults_false(self, did_management_service, mock_did_repository):
+        mock_did_repository.get_dids_by_partner = AsyncMock(return_value=([], 0))
+        await did_management_service.list_dids(partner_id=1)
+        kw = mock_did_repository.get_dids_by_partner.call_args[1]
+        assert kw["include_pool"] is False
+
+    async def test_include_pool_forwarded_true(self, did_management_service, mock_did_repository):
+        mock_did_repository.get_dids_by_partner = AsyncMock(return_value=([], 0))
+        await did_management_service.list_dids(partner_id=1, include_pool=True)
+        kw = mock_did_repository.get_dids_by_partner.call_args[1]
+        assert kw["include_pool"] is True
+
     async def test_pagination_forwarded(self, did_management_service, mock_did_repository):
         docs = [self._doc(workspace_id=42, agent_id=7, spam_count=3, assign_date=100)]
         mock_did_repository.get_dids_by_partner = AsyncMock(return_value=(docs, 50))
@@ -1330,6 +1342,7 @@ class TestListDids:
             did_number=None,
             offset=3,
             limit=10,
+            include_pool=False,
         )
 
     async def test_workspace_filter_forwarded(self, did_management_service, mock_did_repository):
@@ -1343,6 +1356,7 @@ class TestListDids:
             did_number=None,
             offset=1,
             limit=20,
+            include_pool=False,
         )
 
     async def test_empty_result(self, did_management_service, mock_did_repository):
