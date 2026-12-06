@@ -80,6 +80,7 @@ class TalkoContract:
         mapped_date: int | None = None
         did_layer: str | None = "external"
         parent_did_number: str | None = None
+        did_type: str = "normal"
 
     class DIDListResponse(BaseModel):
         total: int

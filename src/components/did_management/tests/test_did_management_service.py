@@ -1331,6 +1331,16 @@ class TestListDids:
         result = await did_management_service.list_dids(match_all_partners=True)
         assert result["total"] == 0
 
+    async def test_did_type_tagged_in_output(self, did_management_service, mock_did_repository):
+        docs = [self._doc(did_type="ai_agent"), self._doc(did_number="54321")]
+        mock_did_repository.get_dids_by_partner = AsyncMock(return_value=(docs, 2))
+
+        result = await did_management_service.list_dids(match_all_partners=True)
+
+        assert result["dids"][0]["did_type"] == "ai_agent"
+        # Defaults to "normal" when the field is absent from the doc.
+        assert result["dids"][1]["did_type"] == "normal"
+
     async def test_missing_partner_id_without_match_all_raises(self, did_management_service, mock_did_repository):
         with pytest.raises(ValueError, match="partner_id is required"):
             await did_management_service.list_dids(partner_id=None)

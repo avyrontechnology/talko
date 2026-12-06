@@ -852,6 +852,7 @@ class TalkoDidManagementService:
                     "mapped_date": clean.get("mapped_date"),
                     "did_layer": clean.get("did_layer", TalkoDIDLayer.EXTERNAL.value),
                     "parent_did_number": clean.get("parent_did_number"),
+                    "did_type": clean.get("did_type", TalkoDIDType.NORMAL.value),
                 }
             )
 

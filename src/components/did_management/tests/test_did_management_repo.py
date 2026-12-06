@@ -975,9 +975,10 @@ class TestGetDidsByPartner:
 
         await did_repository.get_dids_by_partner(None, match_all_partners=True)
 
+        # match_all_partners drops both the partner_id AND did_type filters —
+        # superadmins see every partner's normal + ai_agent DIDs.
         expected_query = {
             "is_active": True,
-            "did_type": TalkoDIDType.NORMAL.value,
         }
         col.count_documents.assert_awaited_once_with(expected_query)
         col.find.assert_called_once_with(expected_query)

@@ -653,8 +653,9 @@ class TalkoDidRepository:
         Fetch all DIDs for a specific partner, agent, workspace, vendor, and status.
 
         match_all_partners drops the partner_id filter entirely (every partner,
-        plus unassigned wholesaler-pool DIDs at PLACEHOLDER_PARTNER_ID) — only
-        ever set for superadmin callers.
+        plus unassigned wholesaler-pool DIDs at PLACEHOLDER_PARTNER_ID) and the
+        did_type filter (normal + ai_agent both returned) — only ever set for
+        superadmin callers.
         """
 
         try:
@@ -663,12 +664,10 @@ class TalkoDidRepository:
             )
 
             # Base query
-            query: dict[str, Any] = {
-                "is_active": True,
-                "did_type": TalkoDIDType.NORMAL.value,
-            }
+            query: dict[str, Any] = {"is_active": True}
             if not match_all_partners:
                 query["partner_id"] = partner_id
+                query["did_type"] = TalkoDIDType.NORMAL.value
 
             # Optional filters mapping
             optional_filters: dict[str, Any] = {
