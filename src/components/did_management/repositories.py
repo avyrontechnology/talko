@@ -638,7 +638,7 @@ class TalkoDidRepository:
 
     async def get_dids_by_partner(
         self,
-        partner_id: PartnerId,
+        partner_id: PartnerId | None,
         user_id: int | None = None,
         workspace_id: int | None = None,
         vendor_id: ObjectId | None = None,
@@ -647,26 +647,28 @@ class TalkoDidRepository:
         did_number: str | None = None,
         offset: int | None = None,
         limit: int | None = None,
-        include_pool: bool = False,
+        match_all_partners: bool = False,
     ) -> list[dict[str, Any]]:
         """
         Fetch all DIDs for a specific partner, agent, workspace, vendor, and status.
 
-        include_pool additionally matches unassigned wholesaler-pool DIDs
-        (partner_id=PLACEHOLDER_PARTNER_ID) alongside the caller's own partner_id.
+        match_all_partners drops the partner_id filter entirely (every partner,
+        plus unassigned wholesaler-pool DIDs at PLACEHOLDER_PARTNER_ID) — only
+        ever set for superadmin callers.
         """
 
         try:
             self.__logger.info(
-                f"Fetching DIDs for partner {partner_id}, agent {user_id}, workspace {workspace_id}, vendor {vendor_id}, vendor_config_id {vendor_config_id}, status {status}, did_number={did_number}, offset {offset}, limit {limit}, include_pool={include_pool}"
+                f"Fetching DIDs for partner {partner_id}, agent {user_id}, workspace {workspace_id}, vendor {vendor_id}, vendor_config_id {vendor_config_id}, status {status}, did_number={did_number}, offset {offset}, limit {limit}, match_all_partners={match_all_partners}"
             )
 
             # Base query
             query: dict[str, Any] = {
-                "partner_id": {"$in": [partner_id, PLACEHOLDER_PARTNER_ID]} if include_pool else partner_id,
                 "is_active": True,
                 "did_type": TalkoDIDType.NORMAL.value,
             }
+            if not match_all_partners:
+                query["partner_id"] = partner_id
 
             # Optional filters mapping
             optional_filters: dict[str, Any] = {

@@ -261,10 +261,6 @@ class TalkoDIDController:
             description="Partial or full DID number search (e.g. 98765 or +9198765)",
         ),
         did_layer: str | None = Query(None, description="Filter by layer (external, internal)"),
-        include_pool: bool = Query(
-            False,
-            description="Superadmin only: also include unassigned wholesaler-pool DIDs (not yet owned by any partner)",
-        ),
         page: int = Query(1, ge=1, description="Page number"),
         limit: int = Query(20, ge=1, le=2000, description="Items per page"),
         did_service: TalkoDidManagementService = Depends(Provide[TalkoContainer.did_service]),
@@ -275,17 +271,13 @@ class TalkoDIDController:
             user_id = current_user.get(TalkoCurrentUserMap.USER_ID)
             partner_id = current_user.get(TalkoCurrentUserMap.PARTNER_ID)
 
-            if include_pool:
-                grpc_client = TalkoRPCServiceFactory.get_optional_service(TalkoGrpcServices.AUTH)
-                if not await is_superadmin(request, grpc_client, talko_service_logger):
-                    return TalkoForbiddenPermissionResponse(
-                        detail="include_pool requires superadmin (ADMIN) role"
-                    )
+            grpc_client = TalkoRPCServiceFactory.get_optional_service(TalkoGrpcServices.AUTH)
+            match_all_partners = await is_superadmin(request, grpc_client, talko_service_logger)
 
             talko_service_logger.info(
                 f"User {user_id} calling list_dids - filters: status={status}, "
                 + f"partner={partner_id}, board={workspace_id}, did number={did_number}, "
-                + f"page={page}, limit={limit}, include_pool={include_pool}"
+                + f"page={page}, limit={limit}, match_all_partners={match_all_partners}"
             )
 
             result: TalkoContract.DIDListResponse = await did_service.list_dids(
@@ -296,7 +288,7 @@ class TalkoDIDController:
                 page=page,
                 limit=limit,
                 did_layer=did_layer,
-                include_pool=include_pool,
+                match_all_partners=match_all_partners,
             )
 
             return TalkoSuccessResponse(data=result)

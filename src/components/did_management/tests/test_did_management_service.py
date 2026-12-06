@@ -1311,17 +1311,29 @@ class TestListDids:
         kw = mock_did_repository.get_dids_by_partner.call_args[1]
         assert kw["status"] == TalkoDIDStatus.COOLDOWN_COMPLETED.value
 
-    async def test_include_pool_defaults_false(self, did_management_service, mock_did_repository):
+    async def test_match_all_partners_defaults_false(self, did_management_service, mock_did_repository):
         mock_did_repository.get_dids_by_partner = AsyncMock(return_value=([], 0))
         await did_management_service.list_dids(partner_id=1)
         kw = mock_did_repository.get_dids_by_partner.call_args[1]
-        assert kw["include_pool"] is False
+        assert kw["match_all_partners"] is False
 
-    async def test_include_pool_forwarded_true(self, did_management_service, mock_did_repository):
+    async def test_match_all_partners_forwarded_true(self, did_management_service, mock_did_repository):
         mock_did_repository.get_dids_by_partner = AsyncMock(return_value=([], 0))
-        await did_management_service.list_dids(partner_id=1, include_pool=True)
+        await did_management_service.list_dids(partner_id=None, match_all_partners=True)
         kw = mock_did_repository.get_dids_by_partner.call_args[1]
-        assert kw["include_pool"] is True
+        assert kw["match_all_partners"] is True
+
+    async def test_match_all_partners_bypasses_partner_id_requirement(
+        self, did_management_service, mock_did_repository
+    ):
+        mock_did_repository.get_dids_by_partner = AsyncMock(return_value=([], 0))
+        # No partner_id at all — only legal when match_all_partners is set.
+        result = await did_management_service.list_dids(match_all_partners=True)
+        assert result["total"] == 0
+
+    async def test_missing_partner_id_without_match_all_raises(self, did_management_service, mock_did_repository):
+        with pytest.raises(ValueError, match="partner_id is required"):
+            await did_management_service.list_dids(partner_id=None)
 
     async def test_pagination_forwarded(self, did_management_service, mock_did_repository):
         docs = [self._doc(workspace_id=42, agent_id=7, spam_count=3, assign_date=100)]
@@ -1342,7 +1354,7 @@ class TestListDids:
             did_number=None,
             offset=3,
             limit=10,
-            include_pool=False,
+            match_all_partners=False,
         )
 
     async def test_workspace_filter_forwarded(self, did_management_service, mock_did_repository):
@@ -1356,7 +1368,7 @@ class TestListDids:
             did_number=None,
             offset=1,
             limit=20,
-            include_pool=False,
+            match_all_partners=False,
         )
 
     async def test_empty_result(self, did_management_service, mock_did_repository):

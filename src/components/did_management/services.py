@@ -750,28 +750,30 @@ class TalkoDidManagementService:
         page: int = 1,
         limit: int = 20,
         did_layer: str | None = None,
-        include_pool: bool = False,
+        match_all_partners: bool = False,
     ) -> dict[str, Any]:
         """
         List DIDs for a partner with optional filters and pagination.
 
         Args:
             status: Optional status filter (case-insensitive aliases supported)
-            partner_id: Required partner ID
+            partner_id: Required partner ID, unless match_all_partners
             workspace_id: Optional workspace filter
             page: Page number (1-based)
             limit: Items per page
+            match_all_partners: Superadmin-only — every partner's DIDs plus
+                unassigned pool stock, ignoring partner_id entirely.
 
         Returns:
             Dict with total, page, limit, and list of cleaned DID items
 
         Raises:
-            ValueError: If partner_id missing or invalid status provided
+            ValueError: If partner_id missing (and not match_all_partners) or invalid status provided
         """
         self.__logger.info(
-            f"Listing DIDs with filters - status: {status}, partner_id: {partner_id}, workspace_id: {workspace_id}, page: {page}, limit: {limit}"
+            f"Listing DIDs with filters - status: {status}, partner_id: {partner_id}, workspace_id: {workspace_id}, page: {page}, limit: {limit}, match_all_partners: {match_all_partners}"
         )
-        if partner_id is None:
+        if partner_id is None and not match_all_partners:
             self.__logger.error("partner_id is required for listing DIDs")
             raise ValueError("partner_id is required for listing DIDs")
 
@@ -819,7 +821,7 @@ class TalkoDidManagementService:
             did_number=did_number,
             offset=page,
             limit=limit,
-            include_pool=include_pool,
+            match_all_partners=match_all_partners,
         )
 
         self.__logger.debug(f"Fetched DIDs from repository: total: {total}, docs count: {len(docs)}")
