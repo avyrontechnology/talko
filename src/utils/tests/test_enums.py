@@ -19,6 +19,7 @@ class TestVendorType:
         assert TalkoVendorType.TATA_TELE.value == "tata_tele"
         assert TalkoVendorType.KNOWLARITY.value == "knowlarity"
         assert TalkoVendorType.ACEFHONE.value == "acefhone"
+        assert TalkoVendorType.PIOPIY.value == "piopiy"
 
 
 class TestNumberType:

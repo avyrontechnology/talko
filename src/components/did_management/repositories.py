@@ -11,6 +11,8 @@ from src.components.did_management.constants import (
 )
 from src.components.did_management.models import TalkoDidHistoryModel, TalkoPhoneNumberManagement
 from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
+from src.components.vendor.models import TalkoVendorModel
+from src.components.vendor_config.models import TalkoVendorConfigModel
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
@@ -963,4 +965,78 @@ class TalkoDidRepository:
                 ]
         except Exception as e:
             self.__logger.error(f"Failed to get pool utilization: {str(e)}")
+            raise
+
+    async def get_active_vendor_agent_mappings(self, vendor_type: str) -> list[dict[str, Any]]:
+        """
+        Every active AI-agent DID's (vendor_agent_id, vendor_config_id) pair
+        for a given vendor_type, deduplicated by vendor_agent_id.
+
+        One vendor_config can back several DIDs (and several DIDs can share
+        one vendor_agent_id, e.g. the same Piopiy agent answering two
+        numbers) — joined through to the vendor to filter by vendor_type.
+        Called by the standalone Piopiy worker at startup to know which
+        agents to register for.
+
+        Returns:
+            List of {"vendor_agent_id": str, "vendor_config_id": ObjectId},
+            one per distinct vendor_agent_id.
+        """
+        try:
+            async with self.__db_manager.collection(
+                TalkoPhoneNumberManagement.CollectionName.PHONE_NUMBER_MANAGEMENT
+            ) as collection:
+                pipeline: list[dict[str, Any]] = [
+                    {
+                        "$match": {
+                            "did_type": TalkoDIDType.AI_AGENT.value,
+                            "is_active": True,
+                            "vendor_agent_id": {"$ne": None},
+                        }
+                    },
+                    {
+                        "$lookup": {
+                            "from": TalkoVendorConfigModel.CollectionName.VENDOR_CONFIG,
+                            "localField": "vendor_config_id",
+                            "foreignField": "_id",
+                            "as": "vendor_config",
+                        }
+                    },
+                    {"$unwind": "$vendor_config"},
+                    {
+                        "$lookup": {
+                            "from": TalkoVendorModel.CollectionName.VENDOR,
+                            "localField": "vendor_config.vendor_id",
+                            "foreignField": "_id",
+                            "as": "vendor",
+                        }
+                    },
+                    {"$unwind": "$vendor"},
+                    {
+                        "$match": {
+                            "vendor.is_active": True,
+                            "vendor.vendor_type": vendor_type,
+                        }
+                    },
+                    {
+                        "$group": {
+                            "_id": "$vendor_agent_id",
+                            "vendor_config_id": {"$first": "$vendor_config_id"},
+                        }
+                    },
+                    {
+                        "$project": {
+                            "_id": 0,
+                            "vendor_agent_id": "$_id",
+                            "vendor_config_id": 1,
+                        }
+                    },
+                ]
+                result: list[dict[str, Any]] = [doc async for doc in collection.aggregate(pipeline)]
+                self.__logger.info(
+                    f"Found {len(result)} distinct vendor_agent_id(s) for vendor_type={vendor_type}"
+                )
+                return result
+        except Exception as e:
+            self.__logger.error(f"Failed to fetch vendor agent mappings for vendor_type={vendor_type}: {str(e)}")
             raise

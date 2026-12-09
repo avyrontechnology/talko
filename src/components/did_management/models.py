@@ -33,6 +33,14 @@ class TalkoPhoneNumberManagement(TalkoTimestampedModel):
     is_active: bool = True  # Whether the DID is currently active
     did_type: TalkoDIDType = Field(default=TalkoDIDType.NORMAL)
     agent_bot_id: int | None = Field(0, description="AI agent bot ID owning this DID")
+    vendor_agent_id: str | None = Field(
+        default=None,
+        description=(
+            "The vendor's own AI agent identifier for this DID (e.g. a Piopiy "
+            "agent_id) — distinct from agent_bot_id, which is voiceai's own "
+            "agent. Vendors that don't have this concept leave it unset."
+        ),
+    )
     display_name: str | None = Field(default=None, description="Human-friendly display name for this DID")
     did_layer: TalkoDIDLayer = Field(
         default=TalkoDIDLayer.EXTERNAL,

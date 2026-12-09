@@ -9,6 +9,7 @@ class TalkoVendorType(str, Enum):
     KNOWLARITY = "knowlarity"
     ACEFHONE = "acefhone"
     OTOBA = "otoba"
+    PIOPIY = "piopiy"
 
 
 class TalkoNumberType(str, Enum):

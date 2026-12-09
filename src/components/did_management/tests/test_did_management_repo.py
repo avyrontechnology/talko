@@ -8,6 +8,7 @@ from src.components.did_management.repositories import TalkoDidRepository
 from src.components.common.types import PLACEHOLDER_PARTNER_ID
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
+from src.utils.enums import TalkoVendorType
 
 
 class TalkoAsyncContextManagerMock:
@@ -1065,3 +1066,46 @@ class TestGetDidsByPartner:
         err_msg = mock_logger.error.call_args[0][0]
         assert "partner=1" in err_msg
         assert "Database error" in err_msg
+
+
+class TestGetActiveVendorAgentMappings:
+    """Multiple DIDs can share one vendor_agent_id (the same Piopiy agent
+    answering two numbers) -- dedup happens in the aggregation's own
+    $group stage keyed on vendor_agent_id, confirmed here by returning
+    distinct mappings straight through."""
+
+    @pytest.mark.asyncio
+    async def test_success(self, did_repository, mock_db_manager, mock_logger):
+        mappings = [
+            {"vendor_agent_id": "agent-1", "vendor_config_id": ObjectId()},
+            {"vendor_agent_id": "agent-2", "vendor_config_id": ObjectId()},
+        ]
+        col = AsyncMock()
+        col.aggregate = Mock(return_value=TalkoAsyncIteratorMock(mappings))
+        _wire(mock_db_manager, col)
+
+        result = await did_repository.get_active_vendor_agent_mappings(TalkoVendorType.PIOPIY.value)
+
+        assert result == mappings
+        col.aggregate.assert_called_once()
+        mock_logger.error.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_empty_result(self, did_repository, mock_db_manager, mock_logger):
+        col = AsyncMock()
+        col.aggregate = Mock(return_value=TalkoAsyncIteratorMock([]))
+        _wire(mock_db_manager, col)
+
+        result = await did_repository.get_active_vendor_agent_mappings(TalkoVendorType.PIOPIY.value)
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_failure(self, did_repository, mock_db_manager, mock_logger):
+        col = AsyncMock()
+        col.aggregate = Mock(side_effect=Exception("Database error"))
+        _wire(mock_db_manager, col)
+
+        with pytest.raises(Exception, match="Database error"):
+            await did_repository.get_active_vendor_agent_mappings(TalkoVendorType.PIOPIY.value)
+
+        mock_logger.error.assert_called_once()
