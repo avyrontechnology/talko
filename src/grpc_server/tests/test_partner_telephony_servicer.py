@@ -129,6 +129,28 @@ class TestPlaceCall:
         assert kwargs["partner_id"] == "p-1"
 
     @pytest.mark.asyncio
+    async def test_places_call_regardless_of_vendor_type(self, servicer_client):
+        """PlaceCall has no vendor-specific branching at all — it always just
+        calls call_service.initiate_call(), which picks the vendor handler
+        (Tata, Piopiy, etc.) internally via TalkoCallHelper.get_vendor_handler
+        based on the partner's own config. This proves a Piopiy-backed
+        partner needs zero changes here to work with PlaceCall."""
+        stub, container = servicer_client
+        resp = await stub.PlaceCall(
+            partner_telephony_pb2.PlaceCallRequest(
+                talko_api_key="tkp_live_abc",
+                to_number="919812345678",
+                dedicated_did="917900000000",
+                voiceai_agent_id="agent-1",
+            ),
+            metadata=_md(),
+        )
+        assert resp.call_id == "call-123"
+        passed_call_data = container.call_service.resolved.initiate_call.call_args[0][0]
+        assert not hasattr(passed_call_data, "vendor_type")
+        assert not hasattr(passed_call_data, "vendor_id")
+
+    @pytest.mark.asyncio
     async def test_explicit_partner_id_skips_key_lookup(self, servicer_client):
         stub, container = servicer_client
         await stub.PlaceCall(

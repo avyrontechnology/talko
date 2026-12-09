@@ -413,6 +413,17 @@ class TestCallProcessorHelperCompleteCoverage:
         self.repository.get_vendor_config.assert_called_with("v1", "config123")
 
     @pytest.mark.asyncio
+    async def test_get_vendor_handler_piopiy(self):
+        """Test getting a Piopiy vendor handler."""
+        from src.components.call_management.piopiy.call_service import TalkoPiopiyCallHandler
+
+        self.repository.get_vendor_config.return_value = {"vendor_type": TalkoVendorType.PIOPIY.value}
+
+        handler = await self.helper.get_vendor_handler("v1", "config123")
+        assert isinstance(handler, TalkoPiopiyCallHandler)
+        assert handler.vendor_type == TalkoVendorType.PIOPIY.value
+
+    @pytest.mark.asyncio
     async def test_select_did_round_robin_with_workspace(self):
         """Test round robin DID selection with workspace"""
         partner_config = {

@@ -91,6 +91,26 @@ class TalkoENV:
     VOICEAI_DID_CACHE_TTL_SECONDS = int(os.getenv("VOICEAI_DID_CACHE_TTL_SECONDS", "60"))
     VOICEAI_DID_NEGATIVE_CACHE_TTL_SECONDS = int(os.getenv("VOICEAI_DID_NEGATIVE_CACHE_TTL_SECONDS", "10"))
 
+    # ── Piopiy (TeleCMI v3 AI-agent calling) outbound call control ──────
+    # Public base URL this service is reachable at — used to build
+    # cdr_url/event_url on Piopiy's POST /voice/agent/call body, same way
+    # holler-service's HOLLER_PUBLIC_BASE_URL does. Empty = call placed
+    # without them (Piopiy's account-level webhook config, if any, is the
+    # only way we'll hear from that call).
+    TALKO_PUBLIC_BASE_URL = os.getenv("TALKO_PUBLIC_BASE_URL", "")
+    PIOPIY_MAX_DURATION_SEC = int(os.getenv("PIOPIY_MAX_DURATION_SEC", "600"))
+    PIOPIY_RING_TIMEOUT_SEC = int(os.getenv("PIOPIY_RING_TIMEOUT_SEC", "40"))
+    PIOPIY_RECORD = os.getenv("PIOPIY_RECORD", "true").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    # Relays talko's own computed Piopiy CDR data (not a raw vendor payload)
+    # onward to voiceai's generic PSTN CDR webhook — see
+    # TalkoPiopiyWebhookHandler._relay_to_voiceai. Must match voiceai's own
+    # PSTN_CDR_WEBHOOK_SECRET.
+    VOICEAI_PSTN_CDR_WEBHOOK_URL = os.getenv("VOICEAI_PSTN_CDR_WEBHOOK_URL", "")
+
     # Relays Tata Tele's dialer webhook (already-persisted TalkoCDR) onward to
     # makun-ai's campaign webhook — see TalkoDialerWebhookHandler._relay_to_makunai.
     MAKUNAI_CDR_WEBHOOK_URL = os.getenv(

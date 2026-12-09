@@ -24,6 +24,8 @@ from src.components.call_management.messages import (
     CALL_PLACED_SUCCESSFULLY,
     NO_VENDOR_ID_ASSIGNED_TO_PARTNER,
 )
+from src.components.call_management.piopiy.call_service import resolve_max_duration_sec
+from src.components.call_management.piopiy.call_webhook import TalkoPiopiyWebhookHandler
 from src.components.call_management.redis_helper import TalkoCallRedisHelper
 from src.components.call_management.repository import TalkoCallRepository
 from src.components.call_management.tata_tele.call_dialer import TalkoDialerWebhookHandler
@@ -300,6 +302,17 @@ class TalkoCallService:
                 call_data.cloud_agent_number if call_data.cloud_agent_number else call_data.agent_number
             )
 
+            vendor_kwargs: dict[str, Any] = {"enable_ai_bridge": call_data.enable_ai_bridge or False}
+            if vendor_handler.vendor_type == TalkoVendorType.PIOPIY.value:
+                did_record: dict[str, Any] | None = await self.__did_repository.get_did_by_number(
+                    call_to_number=from_number, partner_id=partner_id
+                )
+                vendor_agent_id = (did_record or {}).get("vendor_agent_id")
+                if not vendor_agent_id:
+                    raise TalkoResourceNotFound(f"No vendor_agent_id configured for DID {from_number}")
+                vendor_kwargs["vendor_agent_id"] = vendor_agent_id
+                vendor_kwargs["max_duration_sec"] = resolve_max_duration_sec(call_data.context_data)
+
             call_id: str = ""
             try:
                 vendor_response: dict[str, Any] = await vendor_handler.make_call(
@@ -307,7 +320,7 @@ class TalkoCallService:
                     from_number,
                     call_data.call_url,
                     agent_number,
-                    enable_ai_bridge=call_data.enable_ai_bridge or False,
+                    **vendor_kwargs,
                 )
                 call_status: str = vendor_response.get("status", "initiated")
                 call_id: str = str(vendor_response.get("call_id", ""))
@@ -1018,6 +1031,9 @@ class TalkoCallService:
                     self.__did_management_service,
                     vendor,
                 )
+
+            if vendor == TalkoVendorType.PIOPIY.value:
+                return TalkoPiopiyWebhookHandler(self.__logger, self.__repository, vendor)
 
             raise ValueError(f"Unsupported vendor_id: {vendor}")
         except Exception as e:

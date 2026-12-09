@@ -26,6 +26,7 @@ class TalkoVendorCDRGateway:
         self._handlers = {
             "tata_tele": self._handle_tata_tele,
             "otoba": self._handle_otoba,
+            "piopiy": self._handle_piopiy,
         }
 
     async def fetch_call_details(
@@ -100,6 +101,24 @@ class TalkoVendorCDRGateway:
     ) -> dict[str, Any]:
         """Handle OTOBA via TalkoCDRUpdateTask (OTOBA-normalized handler)."""
         self.__logger.debug("Using OTOBA handler via TalkoCDRUpdateTask")
+
+        return await self.__cdr_update_task.fetch_single_cdr(
+            call_id=call_id,
+            call_uuid=call_uuid,
+            cdr_config=cdr_config,
+            vendor_type=vendor_type,
+        )
+
+    async def _handle_piopiy(
+        self,
+        call_id: str | None,
+        call_uuid: str | None,
+        cdr_config: dict[str, Any],
+        vendor_type: str,
+    ) -> dict[str, Any]:
+        """Handle Piopiy via TalkoCDRUpdateTask (reconciliation polling only —
+        live call outcomes normally arrive first via TalkoPiopiyWebhookHandler)."""
+        self.__logger.debug("Using Piopiy handler via TalkoCDRUpdateTask")
 
         return await self.__cdr_update_task.fetch_single_cdr(
             call_id=call_id,

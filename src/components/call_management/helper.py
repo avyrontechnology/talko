@@ -15,6 +15,7 @@ from src.components.call_management.messages import (
     UNSUPPORTED_VENDOR,
     VENDOR_CONFIG_FOR_VENDOR_ID_NOT_FOUND,
 )
+from src.components.call_management.piopiy.call_service import TalkoPiopiyCallHandler
 from src.components.call_management.repository import TalkoCallRepository
 from src.components.call_management.tata_tele.call_service import TalkoTataTeleCallHandler
 from src.components.cdr.constants import TalkoEntityType
@@ -269,6 +270,10 @@ class TalkoCallProcessorHelper:
             if vendor_type in [TalkoVendorType.TATA_TELE.value, TalkoVendorType.ACEFHONE.value]:
                 self.__logger.info(f"Retrieved vendor handler for vendor_id {vendor_id}")
                 return TalkoTataTeleCallHandler(vendor_config, self.__logger, vendor_type)
+
+            if vendor_type == TalkoVendorType.PIOPIY.value:
+                self.__logger.info(f"Retrieved vendor handler for vendor_id {vendor_id}")
+                return TalkoPiopiyCallHandler(vendor_config, self.__logger, vendor_type)
 
             self.__logger.error(f"Unsupported vendor type {vendor_type} for vendor_id {vendor_id}")
             raise TalkoBadRequestError(UNSUPPORTED_VENDOR.format(vendor_type))

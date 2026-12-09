@@ -120,8 +120,38 @@ class TestVendorCDRGateway:
     def test_gateway_supports_multiple_vendors_in_registry(self):
         """Test that the registry contains expected handlers"""
         assert "tata_tele" in self.gateway._handlers
-        # When you add new vendors, this test can be extended
+        assert "piopiy" in self.gateway._handlers
         assert callable(self.gateway._handlers["tata_tele"])
+        assert callable(self.gateway._handlers["piopiy"])
+
+    async def test_fetch_call_details_piopiy_success(self):
+        """Test successful routing to the Piopiy handler"""
+        vendor_config = {
+            "vendor_type": "piopiy",
+            "cdr_url_handler": {
+                "api_url": "https://rest.piopiy.com/v3",
+                "auth_credentials": {"token": "test-token"},
+            },
+        }
+
+        mock_result = {
+            "status": "success",
+            "call_id": "req-123",
+            "raw_payload": {"status": "answered"},
+            "processed_result": {"updated": True},
+        }
+
+        self.mock_cdr_update_task.fetch_single_cdr.return_value = mock_result
+
+        result = await self.gateway.fetch_call_details(call_id="req-123", vendor_config=vendor_config)
+
+        assert result == mock_result
+        self.mock_cdr_update_task.fetch_single_cdr.assert_called_once_with(
+            call_id="req-123",
+            call_uuid=None,
+            cdr_config=vendor_config["cdr_url_handler"],
+            vendor_type="piopiy",
+        )
 
     async def test_unsupported_vendor_logging(self):
         """Test proper logging for unsupported vendor"""

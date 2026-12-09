@@ -1,8 +1,9 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from src.components.call_management.handlers.webhook_base_handler import TalkoWebhookHandler
+from src.core.environment import TalkoENV
 
 
 class TestWebhookHandler:
@@ -38,3 +39,76 @@ class TestWebhookHandler:
             TalkoWebhookHandler(MagicMock(), MagicMock(), "vendor")
 
         assert "Can't instantiate abstract class TalkoWebhookHandler" in str(excinfo.value)
+
+
+class TestRelayToVoiceai:
+    """_relay_to_voiceai is shared by any vendor handler relaying PSTN CDR
+    outcomes to voiceai's generic POST /pstn-cdr webhook (currently only
+    TalkoPiopiyWebhookHandler)."""
+
+    _HTTPX_PATCH_PATH = "src.components.call_management.handlers.webhook_base_handler.httpx.AsyncClient"
+
+    def _make_handler(self):
+        class MockWebhookHandler(TalkoWebhookHandler):
+            async def process_webhook(self, payload):
+                return {"status": "mocked"}
+
+            async def process_cdr_api_payload(self, payload, call_id=None, uuid=None):
+                return {"status": "mocked"}
+
+        return MockWebhookHandler(logger=MagicMock(), call_repository=MagicMock(), vendor_type="piopiy")
+
+    def _mock_httpx_client(self):
+        mock_response = MagicMock()
+        mock_response.raise_for_status = MagicMock()
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=mock_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        return mock_client
+
+    @pytest.mark.asyncio
+    async def test_relays_when_url_configured(self):
+        handler = self._make_handler()
+        payload = {"vendor": "piopiy", "call_id": "req-123", "partner_id": 101}
+        mock_client = self._mock_httpx_client()
+
+        with (
+            patch.object(TalkoENV, "VOICEAI_PSTN_CDR_WEBHOOK_URL", "https://voiceai.test/pstn-cdr"),
+            patch.object(TalkoENV, "CDR_WEBHOOK_RELAY_SECRET", "shh"),
+            patch(self._HTTPX_PATCH_PATH, return_value=mock_client),
+        ):
+            await handler._relay_to_voiceai(payload)
+
+        mock_client.post.assert_awaited_once()
+        args, kwargs = mock_client.post.call_args
+        assert args[0] == "https://voiceai.test/pstn-cdr"
+        assert kwargs["json"] == payload
+        assert kwargs["headers"] == {"X-Webhook-Secret": "shh"}
+
+    @pytest.mark.asyncio
+    async def test_skips_when_url_not_configured(self):
+        handler = self._make_handler()
+        mock_client = self._mock_httpx_client()
+
+        with (
+            patch.object(TalkoENV, "VOICEAI_PSTN_CDR_WEBHOOK_URL", ""),
+            patch(self._HTTPX_PATCH_PATH, return_value=mock_client),
+        ):
+            await handler._relay_to_voiceai({"call_id": "req-123"})
+
+        mock_client.post.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_relay_failure_is_swallowed(self):
+        handler = self._make_handler()
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(side_effect=RuntimeError("boom"))
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        with (
+            patch.object(TalkoENV, "VOICEAI_PSTN_CDR_WEBHOOK_URL", "https://voiceai.test/pstn-cdr"),
+            patch(self._HTTPX_PATCH_PATH, return_value=mock_client),
+        ):
+            await handler._relay_to_voiceai({"call_id": "req-123"})  # must not raise

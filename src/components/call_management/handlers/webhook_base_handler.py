@@ -109,3 +109,37 @@ class TalkoWebhookHandler(ABC):
                     partner_id, payload.get("call_id"), exc
                 )
             )
+
+    async def _relay_to_voiceai(self, payload: dict[str, Any]) -> None:
+        """
+        Forwards a vendor-labeled PSTN CDR outcome to voiceai's generic
+        POST /pstn-cdr webhook — parallel to _relay_to_makunai above, but
+        for voiceai rather than the old makun-ai product (see
+        TalkoPiopiyWebhookHandler, the first and currently only caller).
+
+        Best-effort, same reasoning as _relay_to_makunai: our own TalkoCDR
+        write already succeeded by the time this runs, so a relay failure
+        here must never surface as a failure of the vendor webhook itself.
+        """
+        if not TalkoENV.VOICEAI_PSTN_CDR_WEBHOOK_URL:
+            self.logger.debug("[TalkoWebhookHandler] VOICEAI_PSTN_CDR_WEBHOOK_URL not configured — skipping relay")
+            return
+        try:
+            async with httpx.AsyncClient(timeout=_MAKUNAI_RELAY_TIMEOUT_SECONDS) as client:
+                resp = await client.post(
+                    TalkoENV.VOICEAI_PSTN_CDR_WEBHOOK_URL,
+                    json=payload,
+                    headers={"X-Webhook-Secret": TalkoENV.CDR_WEBHOOK_RELAY_SECRET},
+                )
+                resp.raise_for_status()
+            self.logger.debug(
+                "[TalkoWebhookHandler] Relayed to voiceai partner_id={} call_id={}".format(
+                    payload.get("partner_id"), payload.get("call_id")
+                )
+            )
+        except Exception as exc:
+            self.logger.error(
+                "[TalkoWebhookHandler] Failed to relay to voiceai partner_id={} call_id={}: {}".format(
+                    payload.get("partner_id"), payload.get("call_id"), exc
+                )
+            )

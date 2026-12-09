@@ -168,6 +168,96 @@ class TestCallService:
         await service.initiate_call(call_data, user_id, partner_id)
 
     @pytest.mark.asyncio
+    async def test_initiate_call_piopiy_resolves_vendor_agent_id(self):
+        service, deps = make_service()
+        repository = deps["repository"]
+        datetime_util = deps["datetime_util"]
+        did_repository = deps["did_repository"]
+
+        call_data = call_contract.CallCreate(
+            number_type="primary",
+            lead_secret="b3d9c82198869d446788079e5e331146de19fd18470cba2ea3eb1a3a24d04bb2ded255900d4af46db350c36dc01b4d7b89af108c7df4598262ce434475e47bff4b37640334953b102fe93fae4d84218111b4cf56c154013048fd1145dd0f478a44f2dd2158fdbb0698f341190bb605bbeb85faf3f5af0608b5410597417ed48735e13caa48992cc46e94703417c8fdaef88a5424e5fcd567145d2505075c09adfc03f26765c2591f2f08423416a2487c29fee155f1c3e7f3778b7398b4ec8aa4b021fac0baf57314d7aec3cfeb28807b067656fcb2f45ef37f9039b4d64db76515be7d56bfb8836cbc5a01999308073e269669f5a2ef7b14a2839d740eeb9a4b",
+            lead_id=1001,
+            agent_number="8888888888",
+            workspace_id=1,
+            encryption_enabled=True,
+            context_data={"max_call_duration_seconds": 120},
+        )
+        to_number = "+919789346723"
+        partner_id = 456
+
+        partner_config = {
+            "vendor_id": "vendor123",
+            "vendor_config_id": "config456",
+            "agent_mapping_dids": ["111"],
+            "enable_agent_mapping": True,
+        }
+        vendor_response = {"call_id": str(uuid.uuid4()), "status": "initiated"}
+
+        service._TalkoCallService__helper.get_partner_config = AsyncMock(return_value=partner_config)
+        service._TalkoCallService__helper.select_did = AsyncMock(return_value="111")
+        mock_vendor_handler = AsyncMock()
+        mock_vendor_handler.vendor_type = TalkoVendorType.PIOPIY.value
+        mock_vendor_handler.make_call.return_value = vendor_response
+        service._TalkoCallService__helper.get_vendor_handler = AsyncMock(return_value=mock_vendor_handler)
+        service._TalkoCallService__helper.prepare_cdr = MagicMock(
+            return_value={
+                "id": "cdr123",
+                "call_uuid": vendor_response["call_id"],
+                "to_number": to_number,
+                "from_number": "111",
+                "partner_id": partner_id,
+                "vendor_id": "vendor123",
+                "call_status": "initiated",
+                "created_at": 1722945600,
+                "updated_at": 1722945600,
+            }
+        )
+        did_repository.get_did_by_number = AsyncMock(return_value={"vendor_agent_id": "agent-xyz"})
+        repository.insert_cdr.return_value = "cdr123"
+        datetime_util.get_current_time.return_value = 1722945600
+
+        await service.initiate_call(call_data, 123, partner_id)
+
+        did_repository.get_did_by_number.assert_awaited_once_with(call_to_number="111", partner_id=partner_id)
+        _, kwargs = mock_vendor_handler.make_call.call_args
+        assert kwargs["vendor_agent_id"] == "agent-xyz"
+        assert kwargs["max_duration_sec"] == 120 + 30
+
+    @pytest.mark.asyncio
+    async def test_initiate_call_piopiy_missing_vendor_agent_id_raises(self):
+        service, deps = make_service()
+        did_repository = deps["did_repository"]
+
+        call_data = call_contract.CallCreate(
+            number_type="primary",
+            lead_secret="b3d9c82198869d446788079e5e331146de19fd18470cba2ea3eb1a3a24d04bb2ded255900d4af46db350c36dc01b4d7b89af108c7df4598262ce434475e47bff4b37640334953b102fe93fae4d84218111b4cf56c154013048fd1145dd0f478a44f2dd2158fdbb0698f341190bb605bbeb85faf3f5af0608b5410597417ed48735e13caa48992cc46e94703417c8fdaef88a5424e5fcd567145d2505075c09adfc03f26765c2591f2f08423416a2487c29fee155f1c3e7f3778b7398b4ec8aa4b021fac0baf57314d7aec3cfeb28807b067656fcb2f45ef37f9039b4d64db76515be7d56bfb8836cbc5a01999308073e269669f5a2ef7b14a2839d740eeb9a4b",
+            lead_id=1001,
+            agent_number="8888888888",
+            workspace_id=1,
+            encryption_enabled=True,
+        )
+
+        partner_config = {
+            "vendor_id": "vendor123",
+            "vendor_config_id": "config456",
+            "agent_mapping_dids": ["111"],
+            "enable_agent_mapping": True,
+        }
+
+        service._TalkoCallService__helper.get_partner_config = AsyncMock(return_value=partner_config)
+        service._TalkoCallService__helper.select_did = AsyncMock(return_value="111")
+        mock_vendor_handler = AsyncMock()
+        mock_vendor_handler.vendor_type = TalkoVendorType.PIOPIY.value
+        service._TalkoCallService__helper.get_vendor_handler = AsyncMock(return_value=mock_vendor_handler)
+        did_repository.get_did_by_number = AsyncMock(return_value={})
+
+        with pytest.raises(TalkoResourceNotFound, match="vendor_agent_id"):
+            await service.initiate_call(call_data, 123, 456)
+
+        mock_vendor_handler.make_call.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_initiate_call_missing_vendor_id(self):
         service, _ = make_service()
 
@@ -192,6 +282,14 @@ class TestCallService:
         service, _ = make_service()
         handler = service.get_webhook_handler(TalkoVendorType.TATA_TELE.value)
         assert handler is not None
+
+    @pytest.mark.asyncio
+    async def test_get_webhook_handler_piopiy(self):
+        from src.components.call_management.piopiy.call_webhook import TalkoPiopiyWebhookHandler
+
+        service, _ = make_service()
+        handler = service.get_webhook_handler(TalkoVendorType.PIOPIY.value)
+        assert isinstance(handler, TalkoPiopiyWebhookHandler)
 
     @pytest.mark.asyncio
     async def test_get_webhook_handler_invalid(self):
