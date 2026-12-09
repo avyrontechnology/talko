@@ -59,6 +59,32 @@ services:
     networks:
       - talko_network
 
+  piopiy-worker:
+    build: .
+    container_name: talko-piopiy-worker
+    # Registers outbound with every configured Piopiy account (read from
+    # vendor_config at startup, not env vars -- see
+    # src/components/pstn/providers/piopiy/worker.py's own module
+    # docstring) and handles call jobs they dispatch. restart: on-failure
+    # matches the `talko` service's own policy: a crash here must not
+    # leave every account unregistered (no new Piopiy calls dispatchable
+    # to anyone) until a human notices. Any calls already in flight on a
+    # crashed process are NOT recovered -- there's no session hand-off,
+    # the caller just drops and has to redial.
+    command: poetry run python -m src.components.pstn.providers.piopiy.worker
+    restart: on-failure
+    volumes:
+      - .:/talko-service
+    env_file:
+      - .env
+    depends_on:
+      - talko-mongodb
+      - redis
+    networks:
+      - talko_network
+    environment:
+      - PYTHONPATH=/talko-service
+
 volumes:
   mongodbdata:
   redisdata:

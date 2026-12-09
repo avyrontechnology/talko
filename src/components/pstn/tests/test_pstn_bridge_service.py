@@ -5,7 +5,9 @@ import pytest
 
 from src.components.pstn.constants import TalkoCallDirection, TalkoPSTNProvider
 from src.components.pstn.dto import TalkoCallContext
+from src.components.pstn.providers.piopiy.handler import TalkoPiopiyCallChannel, TalkoPiopiyProvider
 from src.components.pstn.services import TalkoPSTNBridgeService
+from src.core.environment import TalkoENV
 
 
 def make_service(**overrides):
@@ -280,3 +282,181 @@ class TestBackfillRealVendorCallId:
         await service._backfill_real_vendor_call_id(make_ctx(), room)
 
         room.local_participant.publish_data.assert_not_awaited()
+
+
+class TestCreateInboundPiopiyCdr:
+    """A Piopiy inbound call lands on the standalone worker (bot()), which
+    drives this bridge service directly — there is no TalkoCallService call
+    in that path to create the TalkoCDR row, so this bridge service must do
+    it itself, exactly once, inbound only."""
+
+    @pytest.mark.asyncio
+    async def test_creates_exactly_one_cdr_for_inbound(self):
+        service, deps = make_service()
+        deps["call_repository"].get_partner_config_by_partner_id = AsyncMock(
+            return_value={"vendor_id": "vendor-piopiy-1"}
+        )
+        deps["call_repository"].insert_cdr = AsyncMock(return_value="cdr-123")
+
+        ctx = make_ctx(
+            provider=TalkoPSTNProvider.TATA_TELE,
+            direction=TalkoCallDirection.INBOUND,
+            call_sid="piopiy-call-1",
+            vendor_config_id="vconfig-1",
+        )
+
+        result_ctx = await service._create_inbound_piopiy_cdr(ctx)
+
+        deps["call_repository"].insert_cdr.assert_awaited_once()
+        (cdr_dict,) = deps["call_repository"].insert_cdr.call_args[0]
+        assert cdr_dict["action"] == "inbound"
+        assert cdr_dict["call_id"] == "piopiy-call-1"
+        assert cdr_dict["did_number"] == "917965802977"
+        assert cdr_dict["customer"] == "+918103492952"
+        from uuid import NAMESPACE_URL, uuid5
+
+        assert cdr_dict["partner_id"] == str(uuid5(NAMESPACE_URL, "113"))
+        assert cdr_dict["vendor_id"] == "vendor-piopiy-1"
+        assert cdr_dict["vendor_config_id"] == "vconfig-1"
+        assert result_ctx.context_data == {"cdr_id": "cdr-123"}
+
+    @pytest.mark.asyncio
+    async def test_rejects_outbound_direction(self):
+        """Outbound Piopiy calls already get a TalkoCDR row from
+        TalkoCallService.initiate_call — calling this for one would create
+        a duplicate, exactly the dual-CDR bug holler-service already hit
+        once."""
+        service, deps = make_service()
+        ctx = make_ctx(direction=TalkoCallDirection.OUTBOUND)
+
+        with pytest.raises(ValueError, match="non-inbound"):
+            await service._create_inbound_piopiy_cdr(ctx)
+
+        deps["call_repository"].insert_cdr.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_vendor_id_resolution_failure_does_not_block_cdr_creation(self):
+        service, deps = make_service()
+        deps["call_repository"].get_partner_config_by_partner_id = AsyncMock(side_effect=RuntimeError("db down"))
+        deps["call_repository"].insert_cdr = AsyncMock(return_value="cdr-123")
+
+        ctx = make_ctx(direction=TalkoCallDirection.INBOUND, call_sid="piopiy-call-1")
+
+        result_ctx = await service._create_inbound_piopiy_cdr(ctx)
+
+        deps["call_repository"].insert_cdr.assert_awaited_once()
+        (cdr_dict,) = deps["call_repository"].insert_cdr.call_args[0]
+        assert cdr_dict["vendor_id"] is None
+        assert result_ctx.context_data == {"cdr_id": "cdr-123"}
+
+    @pytest.mark.asyncio
+    async def test_preserves_existing_context_data(self):
+        service, deps = make_service()
+        deps["call_repository"].get_partner_config_by_partner_id = AsyncMock(return_value={})
+        deps["call_repository"].insert_cdr = AsyncMock(return_value="cdr-123")
+
+        ctx = make_ctx(
+            direction=TalkoCallDirection.INBOUND,
+            call_sid="piopiy-call-1",
+            context_data={"voiceai_agent_id": "agent-xyz"},
+        )
+
+        result_ctx = await service._create_inbound_piopiy_cdr(ctx)
+
+        assert result_ctx.context_data == {"voiceai_agent_id": "agent-xyz", "cdr_id": "cdr-123"}
+
+
+class TestFinalizePiopiyCdr:
+    """Covers finishing a Piopiy call's TalkoCDR row — shared by both
+    directions, since only the row's creation (not its finalization) is
+    inbound-only."""
+
+    @pytest.mark.asyncio
+    async def test_updates_cdr_with_outcome(self):
+        service, deps = make_service()
+        deps["call_repository"].update_cdr = AsyncMock(return_value=True)
+
+        ctx = make_ctx(context_data={"cdr_id": "cdr-123"})
+
+        await service._finalize_piopiy_cdr(ctx, hangup_by="caller", call_status="answered", total_call_duration=42)
+
+        deps["call_repository"].update_cdr.assert_awaited_once()
+        cdr_id, updates = deps["call_repository"].update_cdr.call_args[0]
+        assert cdr_id == "cdr-123"
+        assert updates["hangup_by"] == "caller"
+        assert updates["call_status"] == "answered"
+        assert updates["total_call_duration"] == 42
+        assert updates["talk_time"] == 42
+
+    @pytest.mark.asyncio
+    async def test_missing_cdr_id_is_skipped_not_raised(self):
+        service, deps = make_service()
+        ctx = make_ctx(context_data={})
+
+        await service._finalize_piopiy_cdr(ctx, hangup_by="caller")
+
+        deps["call_repository"].update_cdr.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_repository_failure_is_swallowed(self):
+        service, deps = make_service()
+        deps["call_repository"].update_cdr = AsyncMock(side_effect=RuntimeError("db down"))
+        ctx = make_ctx(context_data={"cdr_id": "cdr-123"})
+
+        # Must never raise — this runs at call teardown.
+        await service._finalize_piopiy_cdr(ctx, hangup_by="agent")
+
+
+class TestHandleCallPiopiyEndToEnd:
+    """Validates the whole DID-resolution -> voiceai-routing -> relay-
+    invocation chain for a LiveKit-backed Piopiy call, with zero network /
+    LiveKit-cloud / Piopiy-account dependency — handle_call() is the same
+    generic orchestration Tata already drives, fed here by
+    TalkoPiopiyProvider + TalkoPiopiyCallChannel instead of a WS loop."""
+
+    @pytest.mark.asyncio
+    async def test_inbound_start_event_reaches_voiceai_relay(self):
+        service, deps = make_service()
+        provider = TalkoPiopiyProvider()
+        channel = TalkoPiopiyCallChannel()
+
+        resolved_ctx = make_ctx(
+            provider=TalkoPSTNProvider.PIOPIY,
+            call_sid="piopiy-call-1",
+            did_number="917965802977",
+            caller_number="+918103492952",
+            direction=TalkoCallDirection.INBOUND,
+            partner_id=113,
+        )
+        resolved_ctx.voiceai_agent_id = "agent-xyz"
+
+        start_event = {
+            "event": "start",
+            "start": {
+                "call_id": "piopiy-call-1",
+                "direction": "inbound",
+                "from_number": "+918103492952",
+                "to_number": "917965802977",
+            },
+        }
+        channel._queue.put_nowait(json.dumps(start_event))
+
+        with (
+            patch.object(TalkoENV, "VOICEAI_WS_BASE_URL", "wss://voiceai.test"),
+            patch.object(TalkoENV, "VOICEAI_API_KEY", "test-key"),
+            patch.object(service, "_resolve_did", AsyncMock(return_value=resolved_ctx)),
+            patch.object(service, "_run_voiceai_relay", AsyncMock()) as mock_relay,
+        ):
+            await service.handle_call(channel, provider, channel.events())
+
+        mock_relay.assert_awaited_once()
+        args, _ = mock_relay.call_args
+        called_ws, called_provider, called_ctx, called_event, called_raw_events, called_agent_id = args
+        assert called_ws is channel
+        assert called_provider is provider
+        assert called_ctx.call_sid == "piopiy-call-1"
+        assert called_ctx.did_number == "917965802977"
+        assert called_ctx.caller_number == "+918103492952"
+        assert called_ctx.direction == TalkoCallDirection.INBOUND
+        assert called_agent_id == "agent-xyz"
+        assert called_event == start_event
