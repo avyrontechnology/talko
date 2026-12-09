@@ -5,6 +5,7 @@ import base64
 import json
 import time
 import traceback
+import uuid
 from typing import Any
 
 import httpx
@@ -15,10 +16,12 @@ from src.components.cache.redis_client import get_redis_client
 from src.components.call_management.redis_helper import TalkoCallRedisHelper
 from src.components.call_management.repository import TalkoCallRepository
 from src.components.call_management.tata_tele.call_service import TalkoTataTeleCallHandler
+from src.components.cdr.models import TalkoCDR
 from src.components.did_management.constants import TalkoDIDType
 from src.components.did_management.repositories import TalkoDidRepository
 from src.components.common.types import PartnerId
 from src.components.pstn.audio_bridge import TalkoAudioBridge  # noqa: F401 (re-export)
+from src.components.pstn.constants import TalkoCallDirection
 from src.components.pstn.dto import TalkoCallContext
 from src.components.pstn.providers.base import TalkoAbstractPSTNProvider
 from src.components.pstn.voiceai_relay import VOICEAI_AGENT_ID_KEY, TalkoVoiceaiRelay
@@ -774,6 +777,130 @@ class TalkoPSTNBridgeService:
         except Exception as e:
             self.__logger.warning(
                 f"[PSTN][CALL_ID] Background vendor call_id backfill failed call_sid={ctx.call_sid}: {e}"
+            )
+
+    # ── Piopiy CDR lifecycle ──────────────────────────────────────────────
+    #
+    # Unlike Tata, a Piopiy call never goes through TalkoCallService —
+    # inbound calls land directly on the standalone Piopiy worker (see the
+    # plan's Phase 5), which drives this bridge service straight from
+    # bot(), with no TalkoCallService.initiate_call()/webhook handler
+    # involved at all. So for inbound calls ONLY, this bridge service must
+    # create the TalkoCDR row itself — there is no other code path that
+    # will. Outbound calls already get their row from
+    # TalkoCallService.initiate_call() (Phase 2's make_call) BEFORE this
+    # bridge service ever sees the call; calling _create_inbound_piopiy_cdr
+    # for an outbound ctx would insert a second, duplicate row for the same
+    # call — this is the exact dual-CDR bug holler-service's own history
+    # already caught once, so the guard below is deliberate, not defensive
+    # boilerplate.
+
+    async def _create_inbound_piopiy_cdr(self, ctx: TalkoCallContext) -> TalkoCallContext:
+        """Create the one-and-only TalkoCDR row for an inbound Piopiy call.
+
+        Must only ever be called for ctx.direction == INBOUND — see the
+        module comment above. Stores the new row's id on
+        ctx.context_data["cdr_id"] (same key _backfill_real_vendor_call_id
+        already reads for Tata) so _finalize_piopiy_cdr can update this
+        exact row later without a second lookup.
+        """
+        if ctx.direction != TalkoCallDirection.INBOUND:
+            raise ValueError(
+                f"_create_inbound_piopiy_cdr called for a non-inbound call (direction={ctx.direction}, "
+                f"call_sid={ctx.call_sid}) — outbound Piopiy calls already get a TalkoCDR row from "
+                "TalkoCallService.initiate_call; creating one here would duplicate it"
+            )
+
+        vendor_id: str | None = None
+        try:
+            partner_config = await self.__call_repository.get_partner_config_by_partner_id(ctx.partner_id)
+            vendor_id = (partner_config or {}).get("vendor_id")
+        except Exception as exc:
+            self.__logger.warning(
+                f"[PSTN][PIOPIY_CDR] Failed to resolve vendor_id for partner_id={ctx.partner_id}: {exc}"
+            )
+
+        call_uuid = str(uuid.uuid4())
+        cdr = TalkoCDR(
+            action="inbound",
+            calling_mode="inbound",
+            date_time=int(time.time()),
+            solution="sales",
+            sr_number=f"SR_{call_uuid[:8]}",
+            customer=ctx.caller_number,
+            call_status="initiated",
+            customer_status="unknown",
+            agent_status="unknown",
+            total_call_duration=0,
+            talk_time=0,
+            call_actions=[],
+            call_uuid=call_uuid,
+            hangup_by="none",
+            partner_id=ctx.partner_id,
+            call_id=ctx.call_sid,
+            did_number=ctx.did_number,
+            vendor_id=vendor_id,
+            vendor_config_id=ctx.vendor_config_id,
+            start_stamp=0,
+            end_stamp=0,
+            answer_stamp=0,
+            reason_key="initiated",
+        )
+        cdr_id = await self.__call_repository.insert_cdr(cdr.model_dump())
+        self.__logger.info(
+            f"[PSTN][PIOPIY_CDR] ✅ Created inbound TalkoCDR cdr_id={cdr_id} call_sid={ctx.call_sid} "
+            f"partner_id={ctx.partner_id}"
+        )
+
+        ctx.context_data = {**(ctx.context_data or {}), "cdr_id": cdr_id}
+        return ctx
+
+    async def _finalize_piopiy_cdr(
+        self,
+        ctx: TalkoCallContext,
+        hangup_by: str,
+        call_status: str = "answered",
+        total_call_duration: int = 0,
+    ) -> None:
+        """Update the TalkoCDR row for a finished Piopiy call with its outcome.
+
+        hangup_by is a plain parameter (not a TalkoCallContext field) —
+        whichever side observed the call ending (LiveKit room disconnect
+        reason for the caller leg, voiceai WS close for the agent leg)
+        passes it in directly, mirroring holler-service's own
+        _finalize_piopiy_cdr(ctx, hangup_by=...) rather than threading it
+        through CallContext, which has no such field either.
+
+        Best-effort, same reasoning as _backfill_real_vendor_call_id: this
+        runs at call teardown, so a failure here must never block room/relay
+        cleanup. Covers BOTH directions — an outbound call's CDR (inserted
+        by TalkoCallService.initiate_call) still needs its outcome filled in
+        once the call ends, same as inbound's (inserted just above).
+        """
+        cdr_id = (ctx.context_data or {}).get("cdr_id")
+        if not cdr_id:
+            self.__logger.warning(
+                f"[PSTN][PIOPIY_CDR] No cdr_id on ctx.context_data — cannot finalize call_sid={ctx.call_sid}"
+            )
+            return
+        try:
+            updates = {
+                "call_status": call_status,
+                "customer_status": call_status,
+                "hangup_by": hangup_by,
+                "total_call_duration": total_call_duration,
+                "talk_time": total_call_duration,
+                "answered_seconds": total_call_duration,
+                "end_stamp": int(time.time()),
+            }
+            await self.__call_repository.update_cdr(cdr_id, updates)
+            self.__logger.info(
+                f"[PSTN][PIOPIY_CDR] ✅ Finalized TalkoCDR cdr_id={cdr_id} call_sid={ctx.call_sid} "
+                f"hangup_by={hangup_by} duration={total_call_duration}"
+            )
+        except Exception as exc:
+            self.__logger.warning(
+                f"[PSTN][PIOPIY_CDR] Failed to finalize TalkoCDR cdr_id={cdr_id} call_sid={ctx.call_sid}: {exc}"
             )
 
     # ── NEW: greeting playback idempotency + direct playback ─────────────────
