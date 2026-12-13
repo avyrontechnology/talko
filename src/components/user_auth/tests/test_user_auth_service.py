@@ -115,9 +115,13 @@ class TestProvisioning:
     async def test_provision_scoped_viewer(self):
         service = make_service()
         await service.signup(signup_payload(email="root@example.com"))
-        user = await service.create_user(provision_payload())
+        payload = provision_payload()
+        user = await service.create_user(payload)
         assert user["role"] == "viewer"
-        assert user["partner_id"] == 2
+        # partner_id is normalized to a canonical UUID string on the DTO
+        # itself (legacy int input, see PartnerId) — compare against that,
+        # not the literal int passed in.
+        assert user["partner_id"] == payload.partner_id
         assert user["is_active"] is True
 
     @pytest.mark.asyncio
@@ -206,12 +210,11 @@ class TestUserManagement:
         await service.signup(signup_payload(email="root@example.com"))
         pending = await service.signup(signup_payload())
         assert pending["is_active"] is False
-        updated = await service.update_user(
-            pending["id"],
-            TalkoContract.UpdateUser(role="viewer", partner_id=9, is_active=True),
-        )
+        update_payload = TalkoContract.UpdateUser(role="viewer", partner_id=9, is_active=True)
+        updated = await service.update_user(pending["id"], update_payload)
         assert updated["is_active"] is True
-        assert updated["partner_id"] == 9
+        # Same normalization note as test_provision_scoped_viewer above.
+        assert updated["partner_id"] == update_payload.partner_id
         out = await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass"))
         assert out["token"]
 
@@ -231,7 +234,8 @@ class TestUserManagement:
 
         service = make_service()
         await service.signup(signup_payload(email="root@example.com"))
-        await service.create_user(provision_payload())
+        payload = provision_payload()
+        await service.create_user(payload)
         stored = service._TalkoUserAuthService__repository.docs["user-2"]
         assert stored["password_hash"] != "Str0ng!Pass"
         assert verify_password("Str0ng!Pass", stored["password_hash"]) is True
@@ -240,6 +244,7 @@ class TestUserManagement:
         claims = verify_talko_token(TalkoENV.TALKO_JWT_SECRET, out["token"])
         assert claims is not None
         assert claims["iss"] == "talko"
-        assert claims["partner_id"] == 2
+        # Same normalization note as test_provision_scoped_viewer above.
+        assert claims["partner_id"] == payload.partner_id
         assert claims["is_superadmin"] is False
         assert hash_password("x") != hash_password("x")  # random salt
