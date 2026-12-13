@@ -72,3 +72,18 @@ class TalkoUserRepository:
         except Exception as e:
             self.logger.error(f"Failed to update talko user: {str(e)}")
             raise
+
+    async def delete_user(self, user_id: str) -> bool:
+        try:
+            from bson import ObjectId
+
+            async with self.db_manager.collection(TalkoUserModel.CollectionName.TALKO_USERS) as collection:
+                try:
+                    key = ObjectId(user_id)
+                except Exception:
+                    key = user_id
+                result = await collection.delete_one({"_id": key})
+                return result.deleted_count > 0
+        except Exception as e:
+            self.logger.error(f"Failed to delete talko user: {str(e)}")
+            raise

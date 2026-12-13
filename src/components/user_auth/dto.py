@@ -92,3 +92,18 @@ class TalkoContract:
     class TokenResponse(BaseModel):
         token: str
         token_type: str = "bearer"
+
+    class ChangePassword(BaseModel):
+        """Self-service password change (the caller changes their own)."""
+
+        current_password: str = Field(..., min_length=1)
+        new_password: str = Field(..., min_length=8, max_length=128)
+
+        @field_validator("new_password")
+        @classmethod
+        def strong_password(cls, value: str) -> str:
+            import re
+
+            if not re.match(_PASSWORD_REGEX, value):
+                raise ValueError("Password needs 8+ chars with upper, lower, digit and special")
+            return value

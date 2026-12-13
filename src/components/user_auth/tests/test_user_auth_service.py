@@ -50,6 +50,11 @@ def make_service():
 def test_jwt_secret(monkeypatch):
     monkeypatch.setattr("src.core.environment.TalkoENV.TALKO_JWT_SECRET", "test-secret")
     monkeypatch.setattr("src.core.environment.TalkoENV.TALKO_JWT_TTL_HOURS", 72)
+    # This file tests Talko-native logic only (see module docstring: "no
+    # network") — pin the flag off regardless of the real environment's
+    # .env, which may have it on for staging. Delegation itself is covered
+    # by test_user_auth_service_console_delegation.py with a mocked client.
+    monkeypatch.setattr("src.core.environment.TalkoENV.TALKO_CENTRAL_LOGIN", False)
 
 
 def signup_payload(**overrides):

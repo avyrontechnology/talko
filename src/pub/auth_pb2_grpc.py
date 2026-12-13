@@ -100,6 +100,21 @@ class AuthServiceStub(object):
                 request_serializer=auth__pb2.GetPartnerApiKeyRequest.SerializeToString,
                 response_deserializer=auth__pb2.GetPartnerApiKeyResponse.FromString,
                 _registered_method=True)
+        self.CreateUser = channel.unary_unary(
+                '/auth.AuthService/CreateUser',
+                request_serializer=auth__pb2.CreateUserRequest.SerializeToString,
+                response_deserializer=auth__pb2.CreateUserResponse.FromString,
+                _registered_method=True)
+        self.ResetPassword = channel.unary_unary(
+                '/auth.AuthService/ResetPassword',
+                request_serializer=auth__pb2.ResetPasswordRpcRequest.SerializeToString,
+                response_deserializer=auth__pb2.ResetPasswordRpcResponse.FromString,
+                _registered_method=True)
+        self.GetPartnerRoles = channel.unary_unary(
+                '/auth.AuthService/GetPartnerRoles',
+                request_serializer=auth__pb2.GetPartnerRolesRequest.SerializeToString,
+                response_deserializer=auth__pb2.GetPartnerRolesResponse.FromString,
+                _registered_method=True)
 
 
 class AuthServiceServicer(object):
@@ -197,6 +212,33 @@ class AuthServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def CreateUser(self, request, context):
+        """RPC to create a new console-core user. Wraps AuthService.sing_up —
+        same public self-serve-signup semantics as the HTTP /do_signup route
+        (no acting-caller permission check, matching that route's own gate).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ResetPassword(self, request, context):
+        """RPC to reset a user's password. Wraps AuthService.reset_password.
+        Requires acting_user_id to hold the console:reset_password
+        permission, mirroring the HTTP route's @permission_check gate.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetPartnerRoles(self, request, context):
+        """RPC to list a partner's own role catalog (for a role picker). Wraps
+        PartnerRoleService.list_partner_roles — read-only, no acting-caller
+        permission check, matching the other partner-scoped read RPCs above.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_AuthServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -264,6 +306,21 @@ def add_AuthServiceServicer_to_server(servicer, server):
                     servicer.GetPartnerApiKey,
                     request_deserializer=auth__pb2.GetPartnerApiKeyRequest.FromString,
                     response_serializer=auth__pb2.GetPartnerApiKeyResponse.SerializeToString,
+            ),
+            'CreateUser': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateUser,
+                    request_deserializer=auth__pb2.CreateUserRequest.FromString,
+                    response_serializer=auth__pb2.CreateUserResponse.SerializeToString,
+            ),
+            'ResetPassword': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResetPassword,
+                    request_deserializer=auth__pb2.ResetPasswordRpcRequest.FromString,
+                    response_serializer=auth__pb2.ResetPasswordRpcResponse.SerializeToString,
+            ),
+            'GetPartnerRoles': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPartnerRoles,
+                    request_deserializer=auth__pb2.GetPartnerRolesRequest.FromString,
+                    response_serializer=auth__pb2.GetPartnerRolesResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -618,6 +675,87 @@ class AuthService(object):
             '/auth.AuthService/GetPartnerApiKey',
             auth__pb2.GetPartnerApiKeyRequest.SerializeToString,
             auth__pb2.GetPartnerApiKeyResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateUser(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/auth.AuthService/CreateUser',
+            auth__pb2.CreateUserRequest.SerializeToString,
+            auth__pb2.CreateUserResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResetPassword(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/auth.AuthService/ResetPassword',
+            auth__pb2.ResetPasswordRpcRequest.SerializeToString,
+            auth__pb2.ResetPasswordRpcResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetPartnerRoles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/auth.AuthService/GetPartnerRoles',
+            auth__pb2.GetPartnerRolesRequest.SerializeToString,
+            auth__pb2.GetPartnerRolesResponse.FromString,
             options,
             channel_credentials,
             insecure,

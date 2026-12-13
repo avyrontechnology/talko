@@ -21,6 +21,11 @@ class TalkoUserModel(TalkoTimestampedModel):
     # Null only for cross-partner superadmins.
     partner_id: PartnerId | None = None
     is_active: bool = True
+    # True only for a user provisioned via console-core delegation (see
+    # TalkoUserAuthService.create_user) — this local row is then a mirror,
+    # not the source of truth: role/delete/password changes for it must
+    # also reach console-core, not just this collection.
+    is_console_managed: bool = False
 
     class CollectionName:
         TALKO_USERS = "talko_users"

@@ -224,3 +224,68 @@ class TalkoAuthServiceClient(TalkoGRPCClient):
         except AioRpcError as exc:
             logger.error(f"Error during GetPartnerApiKey call: {exc}")
             return None
+
+    async def create_user(self, name, email, password, partner_id, phone_number="", role_id="", parent_id=""):
+        """Create a console-core user. Wraps console's AuthService.sing_up.
+
+        Not retried: a retried ALREADY_EXISTS or a duplicate create on a
+        timed-out-but-actually-succeeded attempt would be wrong to mask
+        behind a blind retry. Raises AioRpcError on failure; caller decides
+        policy.
+        """
+        logger.info(f"Sending CreateUser request for email: {email}")
+        request = auth_pb2.CreateUserRequest(
+            name=name,
+            email=email,
+            phone_number=phone_number,
+            password=password,
+            partner_id=console_id_str(partner_id),
+            role_id=role_id,
+            parent_id=parent_id,
+        )
+        response = await self.stub.CreateUser(request)
+        return {
+            "user_id": response.user_id,
+            "name": response.name,
+            "email": response.email,
+            "partner_id": response.partner_id,
+            "role_id": response.role_id,
+        }
+
+    async def reset_password(self, acting_user_id, email, new_password, current_password=""):
+        """Reset a user's password. Wraps console's AuthService.reset_password.
+
+        Not retried, same reasoning as create_user.
+        """
+        logger.info(f"Sending ResetPassword request for email: {email}")
+        request = auth_pb2.ResetPasswordRpcRequest(
+            acting_user_id=console_id_str(acting_user_id),
+            email=email,
+            current_password=current_password,
+            new_password=new_password,
+        )
+        response = await self.stub.ResetPassword(request)
+        return response.message
+
+    @TalkoGRPCClient.call_with_retry
+    async def get_partner_roles(self, partner_id):
+        """List a partner's role catalog (for a role picker). Read-only, retried."""
+        logger.info(f"Sending GetPartnerRoles request for partner_id: {partner_id}")
+        request = auth_pb2.GetPartnerRolesRequest(partner_id=console_id_str(partner_id))
+        try:
+            response = await self.stub.GetPartnerRoles(request)
+            return [
+                {
+                    "id": role.id,
+                    "name": role.name,
+                    "slug": role.slug,
+                    "hierarchy": role.hierarchy,
+                    "is_internal": role.is_internal,
+                    "is_active": role.is_active,
+                    "data_scope": role.data_scope,
+                }
+                for role in response.roles
+            ]
+        except AioRpcError as exc:
+            logger.error(f"Error during GetPartnerRoles call: {exc}")
+            return []
