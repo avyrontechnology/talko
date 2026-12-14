@@ -38,7 +38,7 @@ class TalkoDocDatabaseSessionManager:
         if self._client is None:
             self._get_connection_string()
             self.__logger.info(f"MongoDB database: {self._db_name}")
-            self.__logger.info(f"MongoDB host: {self._host}")
+            self.__logger.info(f"MongoDB host: {TalkoENV.MONGO_HOST}")
             self._client = AsyncIOMotorClient(self._host, **self._engine_kwargs)
             self._db = self._client[self._db_name]
 
