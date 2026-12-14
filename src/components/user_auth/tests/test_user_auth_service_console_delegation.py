@@ -12,6 +12,7 @@ from grpc.aio import AioRpcError
 
 from src.components.user_auth.dto import TalkoContract
 from src.components.user_auth.services import (
+    TalkoInactiveUserError,
     TalkoInvalidCredentialsError,
     TalkoUserAuthService,
     TalkoUserExistsError,
@@ -71,6 +72,10 @@ def _patched_factory(client_by_service: dict):
         "src.grpc_client.rpc_service_factory.TalkoRPCServiceFactory.get_optional_service",
         side_effect=lambda service_name: client_by_service.get(service_name),
     )
+
+
+def _patched_jwt_secret():
+    return patch("src.core.environment.TalkoENV.TALKO_JWT_SECRET", "test-secret")
 
 
 async def _seed_bootstrap(repo):
@@ -393,3 +398,79 @@ class TestChangePasswordDelegation:
                     local["id"],
                     TalkoContract.ChangePassword(current_password="Wrong!Pass1", new_password="New!Pass1"),
                 )
+
+
+@pytest.mark.asyncio
+class TestLoginDelegation:
+    async def test_central_login_success(self):
+        repo = FakeRepo()
+        service = make_service(repo)
+
+        auth_client = AsyncMock()
+        auth_client.talko_login = AsyncMock(
+            return_value={
+                "user_id": "console-user-1",
+                "email": "aarav@example.com",
+                "name": "Aarav",
+                "is_active": True,
+                "role_hierarchy": 8,
+                "partner_id": PARTNER_ID,
+            }
+        )
+
+        with _patched_flag(True), _patched_jwt_secret(), _patched_factory({"auth": auth_client}):
+            out = await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+        assert out["token"]
+        assert out["token_type"] == "bearer"
+        auth_client.talko_login.assert_awaited_once_with(credential="aarav@example.com", password="Str0ng!Pass1")
+        assert repo.docs == {}  # central login never touches the local repo
+
+    async def test_central_login_bad_credentials_no_fallback(self):
+        repo = FakeRepo()
+        service = await _seed_bootstrap(repo)
+        with _patched_flag(False):
+            await service.create_user(provision_payload())
+
+        auth_client = AsyncMock()
+        auth_client.talko_login = AsyncMock(return_value=None)
+
+        with _patched_flag(True), _patched_jwt_secret(), _patched_factory({"auth": auth_client}):
+            with pytest.raises(TalkoInvalidCredentialsError):
+                # Correct local password, but console says bad creds — must
+                # not silently succeed via a local fallback.
+                await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+    async def test_central_login_inactive_user_no_fallback(self):
+        repo = FakeRepo()
+        service = make_service(repo)
+
+        auth_client = AsyncMock()
+        auth_client.talko_login = AsyncMock(
+            return_value={
+                "user_id": "console-user-1",
+                "email": "aarav@example.com",
+                "is_active": False,
+                "role_hierarchy": 8,
+                "partner_id": PARTNER_ID,
+            }
+        )
+
+        with _patched_flag(True), _patched_jwt_secret(), _patched_factory({"auth": auth_client}):
+            with pytest.raises(TalkoInactiveUserError):
+                await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+    async def test_transport_error_falls_back_to_local(self):
+        repo = FakeRepo()
+        service = await _seed_bootstrap(repo)
+        with _patched_flag(False):
+            await service.create_user(provision_payload())
+
+        auth_client = AsyncMock()
+        auth_client.talko_login = AsyncMock(side_effect=_rpc_error(StatusCode.UNAVAILABLE))
+
+        with _patched_flag(True), _patched_jwt_secret(), _patched_factory({"auth": auth_client}):
+            out = await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+        assert out["token"]
+        auth_client.talko_login.assert_awaited_once()

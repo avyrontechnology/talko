@@ -285,7 +285,7 @@ class TalkoUserAuthService:
         if role != TalkoUserRole.SUPERADMIN and partner_id is None:
             raise ValueError("Non-superadmin users require a partner_id")
 
-        if doc.get("is_console_managed") and TalkoENV.TALKO_CENTRAL_LOGIN:
+        if doc.get("is_console_managed"):
             if ("partner_id" in fields_set and patch.partner_id != doc.get("partner_id")) or "is_active" in fields_set:
                 raise ValueError(
                     "This user's partner/active state is managed in console-core; change it there instead"
@@ -339,7 +339,7 @@ class TalkoUserAuthService:
         doc = await self.__repository.find_by_id(target_user_id)
         if doc is None:
             return False
-        if doc.get("is_console_managed") and TalkoENV.TALKO_CENTRAL_LOGIN:
+        if doc.get("is_console_managed"):
             if not acting_user_id:
                 raise ValueError("Deleting a console-managed user requires an acting console identity")
             from src.grpc_client.constants import TalkoGrpcServices
@@ -375,7 +375,7 @@ class TalkoUserAuthService:
         if doc is None:
             raise TalkoInvalidCredentialsError("User not found")
 
-        if doc.get("is_console_managed") and TalkoENV.TALKO_CENTRAL_LOGIN:
+        if doc.get("is_console_managed"):
             from src.grpc_client.constants import TalkoGrpcServices
             from src.grpc_client.rpc_service_factory import TalkoRPCServiceFactory
 

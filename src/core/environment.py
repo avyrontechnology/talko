@@ -146,8 +146,9 @@ class TalkoENV:
     # Centralized login: when true, Talko login validates credentials
     # against console-core (TalkoLogin RPC) instead of the local
     # talko_users collection. Transport errors fall back to local
-    # validation during migration (dual-run); remove after cutover.
-    TALKO_CENTRAL_LOGIN = os.getenv("TALKO_CENTRAL_LOGIN", "false").lower() == "true"
+    # validation during migration (dual-run). Default true as of the
+    # Phase D cutover (2026-12-14) — still env-overridable for rollback.
+    TALKO_CENTRAL_LOGIN = os.getenv("TALKO_CENTRAL_LOGIN", "true").lower() == "true"
     # Unified billing: price locally, debit in console-core wallet.
     # Off = legacy local ledger. Flip after balance migration.
     TALKO_CENTRAL_BILLING = os.getenv("TALKO_CENTRAL_BILLING", "false").lower() == "true"
