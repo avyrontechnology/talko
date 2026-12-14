@@ -8,6 +8,7 @@ import grpc
 import pytest
 from grpc.aio import UnaryUnaryClientInterceptor
 
+from src.core.environment import TalkoENV
 from src.grpc_client.grpc_client import TalkoGRPCClient
 
 
@@ -97,7 +98,7 @@ class TestGRPCClient:
                     client = TalkoGRPCClient()
                     channel = client._create_insecure_channel("localhost:50051")
 
-                mock_interceptor.assert_called_with(api_key="talko-key")
+                mock_interceptor.assert_called_with(api_key="talko-key", default_timeout=TalkoENV.CONSOLE_GRPC_TIMEOUT_S)
                 mock_insecure_channel.assert_called_with(
                     "localhost:50051", interceptors=[mock_interceptor.return_value]
                 )

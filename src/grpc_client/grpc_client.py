@@ -48,7 +48,9 @@ class TalkoGRPCClient:
         credentials = grpc.ssl_channel_credentials(root_certificates=ca_cert)
         logger.debug("SSL credentials created successfully")
 
-        auth_interceptor = TalkoApiKeyClientInterceptor(api_key=TalkoGRPCClient.API_KEY)
+        auth_interceptor = TalkoApiKeyClientInterceptor(
+            api_key=TalkoGRPCClient.API_KEY, default_timeout=environment.CONSOLE_GRPC_TIMEOUT_S
+        )
         options = (("grpc.ssl_target_name_override", "console-service.makunaiglobal.ai"),)
 
         logger.info(f"Creating secure gRPC channel with interceptors to {server_address}")
@@ -56,7 +58,9 @@ class TalkoGRPCClient:
 
     def _create_insecure_channel(self, server_address):
         logger.info(f"Creating an insecure gRPC channel to: {server_address}")
-        auth_interceptor = TalkoApiKeyClientInterceptor(api_key=TalkoGRPCClient.API_KEY)
+        auth_interceptor = TalkoApiKeyClientInterceptor(
+            api_key=TalkoGRPCClient.API_KEY, default_timeout=environment.CONSOLE_GRPC_TIMEOUT_S
+        )
         logger.debug(f"Auth interceptor instantiated: {auth_interceptor}")
         return grpc.aio.insecure_channel(server_address, interceptors=[auth_interceptor])
 

@@ -25,6 +25,12 @@ class TalkoENV:
     CONSOLE_GRPC_PORT = os.getenv("CONSOLE_GRPC_PORT", "50051")
     # Key console-core's ApiKeyAuthInterceptor accepts (see its VALID_SERVICE_KEYS).
     CONSOLE_GRPC_API_KEY = os.getenv("CONSOLE_GRPC_API_KEY", "talko-key")
+    # Default per-call deadline (seconds) for console-core gRPC calls, applied
+    # by TalkoApiKeyClientInterceptor to any call that doesn't set its own
+    # (none do today). Without this, an unreachable console-core hangs a call
+    # indefinitely instead of failing fast with DEADLINE_EXCEEDED — same gap
+    # found and fixed on voiceai's mirrored client this session.
+    CONSOLE_GRPC_TIMEOUT_S = float(os.getenv("CONSOLE_GRPC_TIMEOUT_S", "5.0"))
     # Kill-switch: relay path (talko -> console-core -> plane) off by default.
     TALKO_RELAY_ENABLED = os.getenv("TALKO_RELAY_ENABLED", "false")
 
