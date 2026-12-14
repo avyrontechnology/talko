@@ -55,6 +55,12 @@ service AuthService {
     // PartnerRoleService.list_partner_roles — read-only, no acting-caller
     // permission check, matching the other partner-scoped read RPCs above.
     rpc GetPartnerRoles (GetPartnerRolesRequest) returns (GetPartnerRolesResponse);
+
+    // RPC to list every active user under one partner — read-only, no
+    // bulk email-lookup RPC exists, so this plus ListPartners is how an
+    // email -> console identity index gets built (mirrors voiceai's own
+    // Phase 2 backfill census).
+    rpc GetActiveUsersByPartnerId (GetUserDetailsByPartnerIdRequest) returns (GetUserDetailsByPartnerIdResponse);
 }
 
 // Context message containing metadata for the request.
@@ -394,4 +400,23 @@ message GetPartnerRolesRequest {
 message GetPartnerRolesResponse {
     string              message = 1;
     repeated RoleDetail roles   = 2;
+}
+
+message ActiveUserDetails {
+    string id = 1;
+    string name = 2;
+    string email = 3;
+    string phone_number = 4;
+    string role = 5;
+    int64 role_hierarchy = 6;
+    string role_data_scope = 7;
+}
+
+message GetUserDetailsByPartnerIdRequest {
+    string partner_id = 1;
+}
+
+message GetUserDetailsByPartnerIdResponse {
+    string message = 1;
+    repeated ActiveUserDetails users = 2;
 }

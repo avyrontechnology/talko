@@ -289,3 +289,45 @@ class TalkoAuthServiceClient(TalkoGRPCClient):
         except AioRpcError as exc:
             logger.error(f"Error during GetPartnerRoles call: {exc}")
             return []
+
+    @TalkoGRPCClient.call_with_retry
+    async def list_partners(self, is_active_only: bool | None = None) -> list[dict]:
+        """Every partner console-core knows about — read-only, the starting
+        point for building an email -> partner_id console-identity index
+        (mirrors voiceai's own Phase 2 backfill census)."""
+        logger.info(f"Sending ListPartners request (is_active_only={is_active_only})")
+        kwargs = {} if is_active_only is None else {"is_active_only": is_active_only}
+        request = auth_pb2.ListPartnersRequest(**kwargs)
+        try:
+            response = await self.stub.ListPartners(request)
+            return [
+                {"partner_id": p.partner_id, "name": p.name, "is_active": p.is_active}
+                for p in response.partners
+            ]
+        except AioRpcError as exc:
+            logger.error(f"Error during ListPartners call: {exc}")
+            return []
+
+    @TalkoGRPCClient.call_with_retry
+    async def get_active_users_by_partner_id(self, partner_id) -> list[dict]:
+        """Every active user under one partner — read-only, paired with
+        list_partners since there is no bulk email-lookup RPC."""
+        pid = console_id_str(partner_id)
+        logger.info(f"Sending GetActiveUsersByPartnerId request for partner_id: {pid}")
+        request = auth_pb2.GetUserDetailsByPartnerIdRequest(partner_id=pid)
+        try:
+            response = await self.stub.GetActiveUsersByPartnerId(request)
+            return [
+                {
+                    "user_id": u.id,
+                    "name": u.name,
+                    "email": u.email,
+                    "role": u.role,
+                    "role_hierarchy": u.role_hierarchy,
+                    "role_data_scope": u.role_data_scope,
+                }
+                for u in response.users
+            ]
+        except AioRpcError as exc:
+            logger.error(f"Error during GetActiveUsersByPartnerId call: {exc}")
+            return []

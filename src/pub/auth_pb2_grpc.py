@@ -115,6 +115,11 @@ class AuthServiceStub(object):
                 request_serializer=auth__pb2.GetPartnerRolesRequest.SerializeToString,
                 response_deserializer=auth__pb2.GetPartnerRolesResponse.FromString,
                 _registered_method=True)
+        self.GetActiveUsersByPartnerId = channel.unary_unary(
+                '/auth.AuthService/GetActiveUsersByPartnerId',
+                request_serializer=auth__pb2.GetUserDetailsByPartnerIdRequest.SerializeToString,
+                response_deserializer=auth__pb2.GetUserDetailsByPartnerIdResponse.FromString,
+                _registered_method=True)
 
 
 class AuthServiceServicer(object):
@@ -239,6 +244,16 @@ class AuthServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetActiveUsersByPartnerId(self, request, context):
+        """RPC to list every active user under one partner — read-only, no
+        bulk email-lookup RPC exists, so this plus ListPartners is how an
+        email -> console identity index gets built (mirrors voiceai's own
+        Phase 2 backfill census).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_AuthServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -321,6 +336,11 @@ def add_AuthServiceServicer_to_server(servicer, server):
                     servicer.GetPartnerRoles,
                     request_deserializer=auth__pb2.GetPartnerRolesRequest.FromString,
                     response_serializer=auth__pb2.GetPartnerRolesResponse.SerializeToString,
+            ),
+            'GetActiveUsersByPartnerId': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetActiveUsersByPartnerId,
+                    request_deserializer=auth__pb2.GetUserDetailsByPartnerIdRequest.FromString,
+                    response_serializer=auth__pb2.GetUserDetailsByPartnerIdResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -756,6 +776,33 @@ class AuthService(object):
             '/auth.AuthService/GetPartnerRoles',
             auth__pb2.GetPartnerRolesRequest.SerializeToString,
             auth__pb2.GetPartnerRolesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetActiveUsersByPartnerId(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/auth.AuthService/GetActiveUsersByPartnerId',
+            auth__pb2.GetUserDetailsByPartnerIdRequest.SerializeToString,
+            auth__pb2.GetUserDetailsByPartnerIdResponse.FromString,
             options,
             channel_credentials,
             insecure,
