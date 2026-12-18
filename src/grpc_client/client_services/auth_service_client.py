@@ -62,6 +62,7 @@ class TalkoAuthServiceClient(TalkoGRPCClient):
                 "email": response.email,
                 "name": response.name,
                 "is_active": response.is_active,
+                "is_talko_enabled": response.is_talko_enabled,
             }
         except AioRpcError as exc:
             if exc.code() == grpc.StatusCode.UNAUTHENTICATED:

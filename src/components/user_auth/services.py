@@ -25,6 +25,10 @@ class TalkoInactiveUserError(ValueError):
     pass
 
 
+class TalkoServiceDisabledError(TalkoInactiveUserError):
+    """Credentials are valid but Talko is not enabled for the user and/or partner."""
+
+
 def _public_user(doc: dict) -> dict:
     return {
         "id": str(doc.get("_id")),
@@ -183,7 +187,7 @@ class TalkoUserAuthService:
                 central = await self.__central_login(payload)
                 if central is not None:
                     return central
-            except (TalkoInvalidCredentialsError, TalkoInactiveUserError):
+            except (TalkoInvalidCredentialsError, TalkoInactiveUserError):  # incl. TalkoServiceDisabledError
                 raise
             except Exception as exc:
                 # Transport/RPC failure: fall back to local validation
@@ -227,6 +231,13 @@ class TalkoUserAuthService:
             raise TalkoInvalidCredentialsError("Invalid email or password")
         if not profile.get("is_active", False):
             raise TalkoInactiveUserError("Account is disabled")
+        # Fail closed: the flag is the user-level AND partner-level toggle
+        # resolved by console-core; a missing key is treated as "off".
+        if not profile.get("is_talko_enabled", False):
+            self.__logger.info(
+                "Talko login refused: service disabled email={}".format(payload.credential)
+            )
+            raise TalkoServiceDisabledError("Talko is not enabled for this account")
         role = self.__console_hierarchy_to_role(profile.get("role_hierarchy", -1))
         token = mint_talko_token(
             secret=TalkoENV.TALKO_JWT_SECRET,

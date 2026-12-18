@@ -14,6 +14,7 @@ from src.components.user_auth.dto import TalkoContract
 from src.components.user_auth.services import (
     TalkoInactiveUserError,
     TalkoInvalidCredentialsError,
+    TalkoServiceDisabledError,
     TalkoUserAuthService,
     TalkoUserExistsError,
 )
@@ -413,6 +414,7 @@ class TestLoginDelegation:
                 "email": "aarav@example.com",
                 "name": "Aarav",
                 "is_active": True,
+                "is_talko_enabled": True,
                 "role_hierarchy": 8,
                 "partner_id": PARTNER_ID,
             }
@@ -440,6 +442,36 @@ class TestLoginDelegation:
                 # Correct local password, but console says bad creds — must
                 # not silently succeed via a local fallback.
                 await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+    @pytest.mark.parametrize("flag_fields", [{"is_talko_enabled": False}, {}])
+    async def test_central_login_talko_disabled_is_refused_without_fallback(self, flag_fields):
+        """Valid credentials + active account but Talko flag off (or absent,
+        e.g. an older console-core) must be refused -- fail closed -- and must
+        not fall back to the local repo."""
+        repo = FakeRepo()
+        service = await _seed_bootstrap(repo)
+        with _patched_flag(False):
+            await service.create_user(provision_payload())
+
+        auth_client = AsyncMock()
+        auth_client.talko_login = AsyncMock(
+            return_value={
+                "user_id": "console-user-1",
+                "email": "aarav@example.com",
+                "is_active": True,
+                "role_hierarchy": 8,
+                "partner_id": PARTNER_ID,
+                **flag_fields,
+            }
+        )
+
+        with _patched_flag(True), _patched_jwt_secret(), _patched_factory({"auth": auth_client}):
+            with pytest.raises(TalkoServiceDisabledError):
+                await service.login(TalkoContract.Login(credential="aarav@example.com", password="Str0ng!Pass1"))
+
+    async def test_service_disabled_is_an_inactive_user_error(self):
+        """Controller maps TalkoInactiveUserError to 403; the new error must ride that path."""
+        assert issubclass(TalkoServiceDisabledError, TalkoInactiveUserError)
 
     async def test_central_login_inactive_user_no_fallback(self):
         repo = FakeRepo()

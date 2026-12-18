@@ -370,6 +370,7 @@ class TestAuthServiceClient:
         mock_response.email = "admin@x.com"
         mock_response.name = "Admin"
         mock_response.is_active = True
+        mock_response.is_talko_enabled = True
         mock_auth_stub.TalkoLogin = AsyncMock(return_value=mock_response)
 
         result = await client.talko_login("admin@x.com", "secret")
@@ -380,6 +381,7 @@ class TestAuthServiceClient:
         assert req.password == "secret"
         assert result["user_id"] == "11111111-1111-1111-1111-111111111111"
         assert result["role_hierarchy"] == 1
+        assert result["is_talko_enabled"] is True
 
     async def test_talko_login_bad_credentials_returns_none(self, client, mock_logger, mock_auth_stub):
         err = TalkoDummyAioRpcError("bad")
