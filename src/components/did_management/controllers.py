@@ -398,6 +398,10 @@ class TalkoDIDController:
         except TalkoResourceNotFound:
             talko_service_logger.error(f"No available ai_agent DIDs for partner {assign_data.partner_id}")
             return TalkoBadRequestResponse(detail="No available ai_agent DIDs")
+        except ValueError as ve:
+            # Expected business-rule failures (wrong type / not available): tell the caller why instead of a generic 500.
+            talko_service_logger.error(f"Cannot assign AI agent DID: {str(ve)}")
+            return TalkoBadRequestResponse(detail=str(ve))
         except Exception as e:
             talko_service_logger.error(f"Error assigning AI agent DID: {str(e)}")
             return TalkoInternalServerErrorResponse(detail=SOMETHING_WENT_WRONG)

@@ -1599,3 +1599,102 @@ class TestReleaseCampaignDid:
 
         with pytest.raises(TalkoResourceNotFound):
             await svc.release_campaign_did(partner_id=101, did_number="911111111111", agent_bot_id=56)
+
+
+class TestAssignAiAgentDid:
+    """A free DID is stored with partner_id=0; assignment must find it there, not under the target partner."""
+
+    PARTNER = "30d66f1f-0f13-44e2-aa3d-31f4541e6d43"
+
+    @staticmethod
+    def _repo(svc):
+        return svc._TalkoDidManagementService__did_repository
+
+    @staticmethod
+    def _free_did(**over):
+        base = {"did_number": "917948568679", "partner_id": 0, "did_type": "ai_agent", "status": TalkoDIDStatus.AVAILABLE.value}
+        return {**base, **over}
+
+    @pytest.mark.asyncio
+    async def test_assigns_a_free_did_found_under_partner_zero(self):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        repo.find_did_attendance = AsyncMock(return_value=self._free_did())
+        repo.update_did_values = AsyncMock(
+            return_value={"did_number": "917948568679", "partner_id": self.PARTNER, "agent_bot_id": 0, "status": TalkoDIDStatus.MAPPED.value}
+        )
+
+        result = await svc.assign_ai_agent_did(partner_id=self.PARTNER, did_number="917948568679")
+
+        repo.find_did_attendance.assert_awaited_once_with("917948568679", 0)
+        repo.update_did_values.assert_awaited_once_with(
+            did_number="917948568679",
+            partner_id=None,  # None => repository searches the free pool
+            update_data={"partner_id": self.PARTNER, "agent_bot_id": 0, "status": TalkoDIDStatus.MAPPED.value},
+        )
+        assert result["partner_id"] == self.PARTNER
+
+    @pytest.mark.asyncio
+    async def test_rebinding_a_did_the_partner_already_owns_still_works(self):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        owned = self._free_did(partner_id=self.PARTNER)
+        repo.find_did_attendance = AsyncMock(side_effect=[None, owned])
+        repo.update_did_values = AsyncMock(return_value={"did_number": "917948568679", "partner_id": self.PARTNER, "status": "Mapped"})
+
+        await svc.assign_ai_agent_did(partner_id=self.PARTNER, agent_bot_id=7, did_number="917948568679")
+
+        assert repo.update_did_values.await_args.kwargs["partner_id"] == self.PARTNER
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("override", [{"did_type": "normal"}, {"status": TalkoDIDStatus.MAPPED.value}])
+    async def test_rejects_wrong_type_or_unavailable(self, override):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        repo.find_did_attendance = AsyncMock(return_value=self._free_did(**override))
+        repo.update_did_values = AsyncMock()
+
+        with pytest.raises(ValueError, match="ai_agent type and AVAILABLE"):
+            await svc.assign_ai_agent_did(partner_id=self.PARTNER, did_number="917948568679")
+        repo.update_did_values.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_unknown_did_is_rejected(self):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        repo.find_did_attendance = AsyncMock(return_value=None)
+        repo.update_did_values = AsyncMock()
+
+        with pytest.raises(ValueError):
+            await svc.assign_ai_agent_did(partner_id=self.PARTNER, did_number="900000000000")
+        repo.update_did_values.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_lost_race_is_an_error_not_a_crash(self):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        repo.find_did_attendance = AsyncMock(return_value=self._free_did())
+        repo.update_did_values = AsyncMock(return_value=None)
+
+        with pytest.raises(ValueError, match="could not be assigned"):
+            await svc.assign_ai_agent_did(partner_id=self.PARTNER, did_number="917948568679")
+
+    @pytest.mark.asyncio
+    async def test_without_a_number_it_auto_picks_the_first_free_ai_did(self):
+        svc, _, _ = _make_svc()
+        repo = self._repo(svc)
+        repo.get_available_ai_agent_dids = AsyncMock(return_value=["917948568679", "917965263087"])
+        repo.find_did_attendance = AsyncMock(return_value=self._free_did())
+        repo.update_did_values = AsyncMock(return_value={"did_number": "917948568679", "partner_id": self.PARTNER, "status": "Mapped"})
+
+        await svc.assign_ai_agent_did(partner_id=self.PARTNER)
+
+        assert repo.update_did_values.await_args.kwargs["did_number"] == "917948568679"
+
+    @pytest.mark.asyncio
+    async def test_auto_pick_with_nothing_free_is_not_found(self):
+        svc, _, _ = _make_svc()
+        self._repo(svc).get_available_ai_agent_dids = AsyncMock(return_value=[])
+
+        with pytest.raises(TalkoResourceNotFound):
+            await svc.assign_ai_agent_did(partner_id=self.PARTNER)

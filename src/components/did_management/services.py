@@ -12,6 +12,9 @@ from src.components.did_management.constants import (
 from src.components.did_management.dto import TalkoContract
 from src.components.did_management.helpers import TalkoDidStatusUpdateHelper
 from src.components.common.types import PartnerId, PLACEHOLDER_PARTNER_ID
+
+# Free (unassigned) DIDs are stored with partner_id = 0 (an int), which is what update_did_values searches by default.
+FREE_DID_PARTNER_ID = 0
 from src.components.did_management.messages import (
     DID_ALREADY_MAPPED,
     DID_ASSIGNMENT_SUCCESS,
@@ -878,31 +881,40 @@ class TalkoDidManagementService:
         try:
             self.__logger.info(f"Assigning AI agent DID. partner_id={partner_id}, agent_bot_id={agent_bot_id}")
 
-            existing: dict[str, Any] | None = None
+            # A free DID is owned by the placeholder partner (stored as 0), NOT by the partner we are assigning to,
+            # so look it up as free first; fall back to "already this partner's" so re-binding an agent still works.
+            if not did_number:
+                free_dids: list[str] = await self.__did_repository.get_available_ai_agent_dids(partner_id=partner_id)
+                if not free_dids:
+                    raise TalkoResourceNotFound("No available ai_agent DIDs")
+                did_number = free_dids[0]
 
-            # Find or auto-pick available ai_agent DID
-            if did_number:
-                existing = await self.__did_repository.find_did_attendance(
-                    did_number,
-                    partner_id,
-                )
+            existing: dict[str, Any] | None = await self.__did_repository.find_did_attendance(
+                did_number, FREE_DID_PARTNER_ID
+            )
+            owner_for_update: PartnerId | None = None  # None => repository searches the free pool
+            if existing is None:
+                existing = await self.__did_repository.find_did_attendance(did_number, partner_id)
+                owner_for_update = partner_id
 
-                if (
-                    not existing
-                    or existing.get("did_type") != TalkoDIDType.AI_AGENT.value
-                    or existing.get("status") != TalkoDIDStatus.AVAILABLE.value
-                ):
-                    raise ValueError("DID must be ai_agent type and AVAILABLE")
+            if (
+                not existing
+                or existing.get("did_type") != TalkoDIDType.AI_AGENT.value
+                or existing.get("status") != TalkoDIDStatus.AVAILABLE.value
+            ):
+                raise ValueError("DID must be ai_agent type and AVAILABLE")
 
-            updated_did: dict[str, Any] = await self.__did_repository.update_did_values(
+            updated_did: dict[str, Any] | None = await self.__did_repository.update_did_values(
                 did_number=did_number,
-                partner_id=partner_id,
+                partner_id=owner_for_update,
                 update_data={
                     "partner_id": partner_id,
                     "agent_bot_id": agent_bot_id,
                     "status": TalkoDIDStatus.MAPPED.value,
                 },
             )
+            if not updated_did:
+                raise ValueError("DID could not be assigned (it may have just been taken)")
 
             updated_did_record: dict[str, Any] = {
                 "did_number": updated_did.get("did_number"),
