@@ -1,4 +1,5 @@
 import inspect
+import re
 
 from grpc import StatusCode
 
@@ -31,6 +32,9 @@ async def _resolve(provider_call):
     return result
 
 
+EXTERNAL_REF_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
 class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServiceServicer):
     """gRPC replacement for the REST endpoints voiceai's trunk/engine used to
     call directly: POST /call, GET /dids/list-dids, GET /dids/list-ai-agent-dids.
@@ -48,12 +52,18 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
 
     async def PlaceCall(self, request, context):
         try:
+            external_ref = request.external_ref if request.HasField("external_ref") else None
+            if external_ref is not None and not EXTERNAL_REF_PATTERN.match(external_ref):
+                await context.abort(StatusCode.INVALID_ARGUMENT, "external_ref must be 1-64 chars of [A-Za-z0-9_-].")
             partner_id = request.partner_id or await self.__resolve_partner_id(request.talko_api_key)
             call_data = CallContract.CallCreate(
                 to_number=request.to_number,
                 dedicated_did=request.dedicated_did,
                 enable_ai_bridge=True,
-                context_data={"voiceai_agent_id": request.voiceai_agent_id},
+                context_data={
+                    "voiceai_agent_id": request.voiceai_agent_id,
+                    **({"external_ref": external_ref} if external_ref else {}),
+                },
             )
             call_service = await _resolve(self.__container.call_service)
             response: CallContract.CallResponse = await call_service.initiate_call(

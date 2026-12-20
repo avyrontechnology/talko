@@ -416,7 +416,11 @@ class TalkoTataTeleWebhookHandler(TalkoWebhookHandler):
                             "partner_id": partner_id,
                             "event_type": "call.completed",
                             "event_id": str(uuid4()),
-                            "payload": TalkoCommonCDRHelper.create_filtered_cdr({**cdr, **updates}, self.logger),
+                            "payload": {
+                                **TalkoCommonCDRHelper.create_filtered_cdr({**cdr, **updates}, self.logger),
+                                # Echo the caller's PlaceCall.external_ref (None for non-campaign calls).
+                                "external_ref": cdr.get("external_ref"),
+                            },
                         }
                     )
 

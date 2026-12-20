@@ -352,6 +352,12 @@ class TalkoCallService:
                 vendor_config_id,
             )
 
+            # Caller-supplied correlation id (PlaceCall.external_ref): persisted on the CDR so the
+            # signed call.completed webhook can echo it. Absent for every other caller.
+            external_ref = (getattr(call_data, "context_data", None) or {}).get("external_ref")
+            if external_ref:
+                cdr_dict["external_ref"] = external_ref
+
             self.__logger.debug(f"Prepared TalkoCDR for call initiation: {cdr_dict}")
             cdr_id: str = await self.__repository.insert_cdr(cdr_dict)
 

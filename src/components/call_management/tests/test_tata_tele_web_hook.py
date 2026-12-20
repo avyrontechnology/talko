@@ -362,6 +362,27 @@ class TestWebhookEventTrigger:
         assert "event_id" in kwargs
         assert kwargs["payload"]["call_status"] == "answered"
 
+    async def test_webhook_payload_echoes_external_ref(self):
+        handler, call_repository = self._make_handler()
+        call_repository.get_cdr_by_call_id_or_uuid.return_value = {
+            "_id": "some_id",
+            "call_id": "abc123",
+            "partner_id": 101,
+            "external_ref": "att-77",
+        }
+        call_repository.update_cdr.return_value = True
+        with self._patch_mappings(), patch(self._DELIVER_PATCH_PATH) as mock_apply_async:
+            await handler.process_webhook({"call_id": "abc123", "call_status": "answered"})
+        assert mock_apply_async.call_args.kwargs["kwargs"]["payload"]["external_ref"] == "att-77"
+
+    async def test_webhook_payload_external_ref_is_none_for_other_callers(self):
+        handler, call_repository = self._make_handler()
+        call_repository.get_cdr_by_call_id_or_uuid.return_value = {"_id": "i", "call_id": "abc123", "partner_id": 101}
+        call_repository.update_cdr.return_value = True
+        with self._patch_mappings(), patch(self._DELIVER_PATCH_PATH) as mock_apply_async:
+            await handler.process_webhook({"call_id": "abc123", "call_status": "answered"})
+        assert mock_apply_async.call_args.kwargs["kwargs"]["payload"]["external_ref"] is None
+
     async def test_missed_call_enqueues_webhook_delivery(self):
         handler, call_repository = self._make_handler()
         call_repository.get_cdr_by_call_id_or_uuid.return_value = {

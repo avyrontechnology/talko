@@ -129,6 +129,55 @@ class TestPlaceCall:
         assert kwargs["partner_id"] == "p-1"
 
     @pytest.mark.asyncio
+    async def test_external_ref_is_passed_through_context_data(self, servicer_client):
+        stub, container = servicer_client
+        await stub.PlaceCall(
+            partner_telephony_pb2.PlaceCallRequest(
+                talko_api_key="tkp_live_abc",
+                to_number="919812345678",
+                dedicated_did="917900000000",
+                voiceai_agent_id="agent-1",
+                external_ref="att_01-AB",
+            ),
+            metadata=_md(),
+        )
+        passed = container.call_service.resolved.initiate_call.call_args[0][0]
+        assert passed.context_data == {"voiceai_agent_id": "agent-1", "external_ref": "att_01-AB"}
+
+    @pytest.mark.asyncio
+    async def test_without_external_ref_context_data_is_unchanged(self, servicer_client):
+        stub, container = servicer_client
+        await stub.PlaceCall(
+            partner_telephony_pb2.PlaceCallRequest(
+                talko_api_key="tkp_live_abc",
+                to_number="919812345678",
+                dedicated_did="917900000000",
+                voiceai_agent_id="agent-1",
+            ),
+            metadata=_md(),
+        )
+        passed = container.call_service.resolved.initiate_call.call_args[0][0]
+        assert passed.context_data == {"voiceai_agent_id": "agent-1"}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("bad", ["", "has space", "semi;colon", "x" * 65, "ünï"])
+    async def test_invalid_external_ref_is_rejected_before_any_call(self, servicer_client, bad):
+        stub, container = servicer_client
+        with pytest.raises(grpc.aio.AioRpcError) as exc:
+            await stub.PlaceCall(
+                partner_telephony_pb2.PlaceCallRequest(
+                    talko_api_key="tkp_live_abc",
+                    to_number="919812345678",
+                    dedicated_did="917900000000",
+                    voiceai_agent_id="agent-1",
+                    external_ref=bad,
+                ),
+                metadata=_md(),
+            )
+        assert exc.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        container.call_service.resolved.initiate_call.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_places_call_regardless_of_vendor_type(self, servicer_client):
         """PlaceCall has no vendor-specific branching at all — it always just
         calls call_service.initiate_call(), which picks the vendor handler

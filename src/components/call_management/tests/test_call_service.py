@@ -167,6 +167,46 @@ class TestCallService:
 
         await service.initiate_call(call_data, user_id, partner_id)
 
+    async def _initiate_and_get_inserted_cdr(self, context_data):
+        service, deps = make_service()
+        repository = deps["repository"]
+        vendor_response = {"call_id": str(uuid.uuid4()), "status": "initiated"}
+        service._TalkoCallService__helper.get_partner_config = AsyncMock(
+            return_value={
+                "vendor_id": "vendor123",
+                "vendor_config_id": "config456",
+                "agent_mapping_dids": ["111"],
+                "enable_agent_mapping": True,
+            }
+        )
+        service._TalkoCallService__helper.select_did = AsyncMock(return_value="111")
+        handler = AsyncMock()
+        handler.make_call.return_value = vendor_response
+        service._TalkoCallService__helper.get_vendor_handler = AsyncMock(return_value=handler)
+        service._TalkoCallService__helper.prepare_cdr = MagicMock(
+            return_value={"call_uuid": "u", "partner_id": 456, "call_status": "initiated"}
+        )
+        repository.insert_cdr.return_value = "cdr123"
+        deps["datetime_util"].get_current_time.return_value = 1722945600
+        call_data = call_contract.CallCreate(
+            to_number="+919789346723", agent_number="8888888888", context_data=context_data
+        )
+        with patch(
+            "src.grpc_client.rpc_service_factory.TalkoRPCServiceFactory.get_optional_service", return_value=None
+        ):
+            await service.initiate_call(call_data, 123, 456)
+        return repository.insert_cdr.call_args[0][0]
+
+    @pytest.mark.asyncio
+    async def test_initiate_call_persists_external_ref_on_the_cdr(self):
+        cdr = await self._initiate_and_get_inserted_cdr({"external_ref": "att-9"})
+        assert cdr["external_ref"] == "att-9"
+
+    @pytest.mark.asyncio
+    async def test_initiate_call_without_external_ref_leaves_cdr_untouched(self):
+        cdr = await self._initiate_and_get_inserted_cdr({"voiceai_agent_id": "a"})
+        assert "external_ref" not in cdr
+
     @pytest.mark.asyncio
     async def test_initiate_call_piopiy_resolves_vendor_agent_id(self):
         service, deps = make_service()
