@@ -26,6 +26,10 @@ class TalkoApiKeyServiceClient(TalkoGRPCClient):
                 "key": response.key,
                 "partner_id": response.partner_id,
                 "is_active": response.is_active,
+                # spec-0090: empty audiences = legacy key valid for any product
+                "audiences": list(response.audiences),
+                "expires_at": response.expires_at or None,
+                "key_prefix": response.key_prefix,
             }
         except AioRpcError as exc:
             logger.error(f"gRPC error during ValidateApiKey: {exc}")

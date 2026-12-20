@@ -59,6 +59,8 @@ async def resolve_user_payload(token: str, redis_pool: Redis, logger: TalkoServi
 
 
 # Define Middleware for Authenticating JWT Token
+TALKO_AUDIENCE = "talko"
+
 class TalkoAuthMiddleware(BaseHTTPMiddleware):
     @inject
     async def dispatch(
@@ -225,6 +227,13 @@ class TalkoAuthMiddleware(BaseHTTPMiddleware):
                     return TalkoUnauthorizedResponse(detail="Inactive API Key")
 
                 logger.info("API Key validated. partner_id={}".format(payload.get("partner_id")))
+
+            # spec-0090: a key issued for specific products is only valid here if it names Talko.
+            # Empty/missing audiences = legacy key, accepted as before.
+            audiences = payload.get("audiences") or []
+            if audiences and TALKO_AUDIENCE not in audiences:
+                logger.error("API key not valid for Talko. partner_id={}".format(payload.get("partner_id")))
+                return TalkoUnauthorizedResponse(detail="API Key not valid for this service")
 
             # Inject into request.state — same shape downstream code expects
             request.state.user = {

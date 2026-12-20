@@ -120,3 +120,52 @@ class TestHandleApiKeyPartnerBranch:
             "api_key_id": "old-key-id",
             "is_api_key_auth": True,
         }
+
+
+@pytest.mark.asyncio
+class TestAudienceEnforcement:
+    """spec-0090: central keys carry the products they may be used on."""
+
+    @pytest.fixture
+    def middleware(self):
+        return TalkoAuthMiddleware(app=AsyncMock())
+
+    async def _call(self, middleware, payload):
+        import json
+
+        request = MagicMock()
+        request.state = MagicMock()
+        redis_pool = AsyncMock()
+        redis_pool.get.return_value = json.dumps(payload)
+        call_next = AsyncMock(return_value="ok")
+        result = await middleware._handle_api_key(
+            request=request,
+            api_key="ck_live_abc",
+            call_next=call_next,
+            redis_pool=redis_pool,
+            logger=MagicMock(),
+            partner_api_key_service=AsyncMock(),
+        )
+        return result, call_next
+
+    async def test_key_for_talko_is_accepted(self, middleware):
+        result, call_next = await self._call(
+            middleware, {"partner_id": "p", "id": "1", "is_active": True, "audiences": ["talko", "obotaai"]}
+        )
+        assert result == "ok"
+        call_next.assert_awaited_once()
+
+    async def test_key_for_another_product_is_rejected(self, middleware):
+        result, call_next = await self._call(
+            middleware, {"partner_id": "p", "id": "1", "is_active": True, "audiences": ["obotaai"]}
+        )
+        assert result.status_code == 401
+        call_next.assert_not_called()
+
+    async def test_legacy_key_without_audiences_still_accepted(self, middleware):
+        result, _ = await self._call(middleware, {"partner_id": "p", "id": "1", "is_active": True})
+        assert result == "ok"
+        result, _ = await self._call(
+            middleware, {"partner_id": "p", "id": "1", "is_active": True, "audiences": []}
+        )
+        assert result == "ok"
