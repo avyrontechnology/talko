@@ -78,9 +78,9 @@ def _get_container():
     """
     global _container
     if _container is None:
-        from src.core.container import Container
+        from src.core.container import TalkoContainer
 
-        _container = Container()
+        _container = TalkoContainer()
     return _container
 
 
