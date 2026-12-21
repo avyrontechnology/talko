@@ -83,6 +83,9 @@ class TalkoENV:
     VOICEAI_API_BASE_URL = os.getenv("VOICEAI_API_BASE_URL", "")
     VOICEAI_WS_BASE_URL = os.getenv("VOICEAI_WS_BASE_URL", "")
     VOICEAI_API_KEY = os.getenv("VOICEAI_API_KEY", "")
+    # Service credential (voiceai spec 0092): lets one Talko deployment resolve DIDs and mint call
+    # tickets for ANY partner, replacing the single per-tenant VOICEAI_API_KEY. Preferred when set.
+    VOICEAI_SERVICE_SECRET = os.getenv("VOICEAI_SERVICE_SECRET", "")
     VOICEAI_WS_TICKET_TIMEOUT_SECONDS = float(os.getenv("VOICEAI_WS_TICKET_TIMEOUT_SECONDS", "10"))
     VOICEAI_WS_CONNECT_TIMEOUT_SECONDS = float(os.getenv("VOICEAI_WS_CONNECT_TIMEOUT_SECONDS", "15"))
     # Ingress jitter buffer (Tata -> engine), milliseconds. 0 disables.

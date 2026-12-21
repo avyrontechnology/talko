@@ -193,6 +193,8 @@ class TalkoVoiceaiRelay:
         api_base_url: str,
         api_key: str,
         logger,
+        service_secret: str = "",
+        partner_id: str | None = None,
         ticket_timeout_seconds: float = 10.0,
         connect_timeout_seconds: float = 15.0,
         ticket_provider: Callable[[], Awaitable[str]] | None = None,
@@ -207,6 +209,8 @@ class TalkoVoiceaiRelay:
         self.__ws_base_url = ws_base_url.rstrip("/")
         self.__api_base_url = api_base_url.rstrip("/")
         self.__api_key = api_key
+        self.__service_secret = service_secret
+        self.__partner_id = partner_id
         self.__logger = logger
         self.__ticket_timeout = ticket_timeout_seconds
         self.__connect_timeout = connect_timeout_seconds
@@ -232,9 +236,18 @@ class TalkoVoiceaiRelay:
         # Pooled client: a fresh AsyncClient per call pays a full TCP+TLS
         # handshake to the engine (~1.4s measured) on every call. Keep-alive
         # connections amortize that to a plain request (~0.2s).
-        url = f"{self.__api_base_url}/auth/ws-ticket"
         client = await _pooled_http_client(self.__ticket_timeout)
-        resp = await client.post(url, headers={"Authorization": f"Bearer {self.__api_key}"})
+        if self.__service_secret and self.__partner_id:
+            # Service credential: the engine mints the ticket for this call's partner (spec 0092).
+            resp = await client.post(
+                f"{self.__api_base_url}/talko/service/ws-ticket",
+                headers={"X-Talko-Service-Secret": self.__service_secret},
+                json={"partner_id": str(self.__partner_id)},
+            )
+        else:
+            resp = await client.post(
+                f"{self.__api_base_url}/auth/ws-ticket", headers={"Authorization": f"Bearer {self.__api_key}"}
+            )
         resp.raise_for_status()
         payload = resp.json() or {}
         # Engine wraps in success envelope {"ok":true,"data":{"ticket":...}};
