@@ -92,6 +92,45 @@ class TestPartnerApiKeyService:
         result = await service.validate_and_get_partner("tkp_live_nonexistent")
         assert result is None
 
+    @staticmethod
+    def _central(payload):
+        from unittest.mock import patch
+        client = MagicMock()
+        client.validate_api_key = AsyncMock(return_value=payload)
+        return patch(
+            "src.grpc_client.rpc_service_factory.TalkoRPCServiceFactory.get_optional_service",
+            return_value=client,
+        ), client
+
+    async def test_central_talko_key_is_accepted_when_unknown_locally(self, service):
+        service.repository.find_by_key_hash.return_value = None
+        ctx, client = self._central({"is_active": True, "partner_id": "p-uuid", "id": "k1", "audiences": ["talko"]})
+        with ctx:
+            result = await service.validate_and_get_partner("ck_live_abc")
+        assert result == {"partner_id": "p-uuid", "api_key_id": "k1"}
+        client.validate_api_key.assert_awaited_once_with(api_key="ck_live_abc")
+
+    async def test_central_key_for_another_product_or_legacy_is_refused(self, service):
+        service.repository.find_by_key_hash.return_value = None
+        for audiences in (["obotaai"], []):
+            ctx, _ = self._central({"is_active": True, "partner_id": "p", "id": "k", "audiences": audiences})
+            with ctx:
+                assert await service.validate_and_get_partner("ck_live_abc") is None
+
+    async def test_central_key_inactive_or_unknown_is_refused(self, service):
+        service.repository.find_by_key_hash.return_value = None
+        for payload in (None, {"is_active": False, "partner_id": "p", "audiences": ["talko"]}):
+            ctx, _ = self._central(payload)
+            with ctx:
+                assert await service.validate_and_get_partner("ck_live_abc") is None
+
+    async def test_revoked_local_key_does_not_fall_through_to_console(self, service):
+        service.repository.find_by_key_hash.return_value = {"_id": ObjectId(), "is_active": False, "partner_id": 1}
+        ctx, client = self._central({"is_active": True, "partner_id": "p", "audiences": ["talko"]})
+        with ctx:
+            assert await service.validate_and_get_partner("tkp_live_revoked") is None
+        client.validate_api_key.assert_not_awaited()
+
     async def test_validate_and_get_partner_inactive_key(self, service):
         service.repository.find_by_key_hash.return_value = {
             "_id": ObjectId(),

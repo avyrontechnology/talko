@@ -219,7 +219,7 @@ class TalkoAuthMiddleware(BaseHTTPMiddleware):
                 payload = await grpc_client.validate_api_key(api_key=api_key)
 
                 if not payload:
-                    logger.error(f"API Key validation failed for key: {api_key}")
+                    logger.error(f"API Key validation failed for key: {api_key[:6]}…")
                     return TalkoUnauthorizedResponse(detail="Invalid API Key")
 
                 if not payload.get("is_active"):

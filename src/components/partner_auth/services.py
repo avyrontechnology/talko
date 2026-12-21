@@ -86,13 +86,34 @@ class TalkoPartnerApiKeyService:
     async def validate_and_get_partner(self, raw_key: str) -> dict | None:
         key_hash = TalkoApiKeyGenerator.hash_key(raw_key)
         api_key = await self.repository.find_by_key_hash(key_hash)
-        if not api_key or not api_key.get("is_active"):
+        if not api_key:
+            return await self._validate_central_key(raw_key)
+        if not api_key.get("is_active"):
             return None
         await self.repository.touch_last_used(api_key["_id"], self.datetime_util.get_current_time())
         return {
             "partner_id": api_key["partner_id"],
             "api_key_id": str(api_key["_id"]),
         }
+
+    async def _validate_central_key(self, raw_key: str) -> dict | None:
+        """Fallback for keys console-core issued (spec-0090), e.g. the engine's one-button link key.
+
+        Accepted only when the key explicitly names the Talko audience; a legacy key with no
+        audiences is not accepted on this path (it was never valid for the partner gRPC API).
+        """
+        from src.grpc_client.constants import TalkoGrpcServices
+        from src.grpc_client.rpc_service_factory import TalkoRPCServiceFactory
+
+        client = TalkoRPCServiceFactory.get_optional_service(TalkoGrpcServices.API_KEY)
+        if client is None:
+            return None
+        payload = await client.validate_api_key(api_key=raw_key)
+        if not payload or not payload.get("is_active"):
+            return None
+        if "talko" not in (payload.get("audiences") or []):
+            return None
+        return {"partner_id": payload["partner_id"], "api_key_id": str(payload.get("id") or "")}
 
     async def check_rate_limit(self, partner_id: PartnerId) -> bool:
         return await self.rate_limiter.check(partner_id)
