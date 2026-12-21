@@ -169,3 +169,29 @@ class TestAudienceEnforcement:
             middleware, {"partner_id": "p", "id": "1", "is_active": True, "audiences": []}
         )
         assert result == "ok"
+
+
+@pytest.mark.asyncio
+class TestScopesCarriedOnlyForCentralKeys:
+    async def _state(self, payload):
+        import json
+
+        request = MagicMock()
+        request.state = MagicMock()
+        redis_pool = AsyncMock()
+        redis_pool.get.return_value = json.dumps(payload)
+        await TalkoAuthMiddleware(app=AsyncMock())._handle_api_key(
+            request=request, api_key="ck_live_abc", call_next=AsyncMock(return_value="ok"),
+            redis_pool=redis_pool, logger=MagicMock(), partner_api_key_service=AsyncMock(),
+        )
+        return request.state.user
+
+    async def test_central_key_carries_scopes_and_audiences(self):
+        user = await self._state(
+            {"partner_id": "p", "id": "1", "is_active": True, "audiences": ["talko"], "scopes": ["talko:get_leads"]}
+        )
+        assert user["scopes"] == ["talko:get_leads"] and user["audiences"] == ["talko"]
+
+    async def test_legacy_key_state_is_unchanged(self):
+        user = await self._state({"partner_id": "p", "id": "1", "is_active": True, "scopes": ["x"]})
+        assert "scopes" not in user and "audiences" not in user

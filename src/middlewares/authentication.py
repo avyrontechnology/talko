@@ -241,6 +241,10 @@ class TalkoAuthMiddleware(BaseHTTPMiddleware):
                 "api_key_id": payload.get("id"),
                 "is_api_key_auth": True,  # flag so controllers know auth type
             }
+            if audiences:
+                # spec-0090: a central key (names its products) is scope-enforced downstream.
+                request.state.user["scopes"] = list(payload.get("scopes") or [])
+                request.state.user["audiences"] = list(audiences)
             logger.debug(f"API key auth completed. state.user={request.state.user}")
 
             set_request_auth("API-KEY", api_key)

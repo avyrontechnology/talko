@@ -11,6 +11,17 @@ from src.grpc_client.rpc_service_factory import TalkoRPCServiceFactory
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
 
+def key_scope_allows(scopes: list[str] | None, permission_name: str) -> bool:
+    """Whether a central API key's scopes grant ``permission_name`` (e.g. ``talko:get_leads``).
+
+    Grants: the exact slug, ``*``, or the service wildcard (``talko:*``). Nothing else —
+    a key with no scopes can do nothing.
+    """
+    granted = set(scopes or [])
+    service = permission_name.split(":", 1)[0]
+    return bool(granted & {permission_name, "*", f"{service}:*"})
+
+
 class TalkoPermissionDependency:
     """
     This dependency dynamically checks the permission based on its own class name.
@@ -36,6 +47,17 @@ class TalkoPermissionDependency:
             # They have no user_id, so the user-permission RBAC check doesn't apply.
             # Bypass it here and let them through.
             if current_user_details.get("is_api_key_auth"):
+                if current_user_details.get("audiences"):
+                    # spec-0090: central keys are scope-enforced (fail closed). Legacy keys
+                    # (no audiences) keep the partner-wide bypass until they are rotated.
+                    if not key_scope_allows(current_user_details.get("scopes"), self.permission_name):
+                        logger.error(
+                            "API key scope denied: {} not in key scopes (partner_id={})".format(
+                                self.permission_name, current_user_details.get("partner_id")
+                            )
+                        )
+                        raise HTTPException(status_code=403, detail=TalkoPermissionErrorText.PERMISSION_DENIED)
+                    return
                 logger.info(
                     "API-KEY auth detected for partner_id={}. Bypassing user-permission "
                     "check for permission: {}".format(current_user_details.get("partner_id"), self.permission_name)

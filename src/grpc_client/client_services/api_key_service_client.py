@@ -27,6 +27,7 @@ class TalkoApiKeyServiceClient(TalkoGRPCClient):
                 "partner_id": response.partner_id,
                 "is_active": response.is_active,
                 # spec-0090: empty audiences = legacy key valid for any product
+                "scopes": list(response.scopes),
                 "audiences": list(response.audiences),
                 "expires_at": response.expires_at or None,
                 "key_prefix": response.key_prefix,
