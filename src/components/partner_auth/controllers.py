@@ -11,7 +11,10 @@ from src.components.common.responses import (
     TalkoResourceNotFoundResponse,
     TalkoSuccessResponse,
 )
+from fastapi.responses import JSONResponse
+
 from src.components.partner_auth.dto import TalkoContract
+from src.core.environment import TalkoENV
 from src.components.partner_auth.message import SOMETHING_WENT_WRONG
 from src.components.rbac.permission_dependency import TalkoPermissionDependency
 from src.components.rbac.permission_injector import permission_check
@@ -49,6 +52,11 @@ class TalkoPartnerApiKeyController:
         partner_api_key_service: TalkoPartnerApiKeyService = Depends(Provide[TalkoContainer.partner_api_key_service]),
         talko_service_logger: TalkoServiceLogger = Depends(Provide[TalkoContainer.logger]),
     ):
+        if not TalkoENV.LOCAL_KEY_ISSUANCE:
+            return JSONResponse(
+                status_code=status.HTTP_410_GONE,
+                content={"detail": "Talko no longer issues API keys. Create one in the console under API keys."},
+            )
         try:
             current_user_data: dict = request.state.user
             user_id = current_user_data.get(TalkoCurrentUserMap.USER_ID)

@@ -7,6 +7,8 @@ load_dotenv()
 
 class TalkoENV:
     SERVICE_NAME = os.getenv("SERVICE_NAME", "Template Service")
+    # spec-0090: set to "false" once partners get keys from the console; Talko then stops minting its own.
+    LOCAL_KEY_ISSUANCE = os.getenv("LOCAL_KEY_ISSUANCE", "true").lower() != "false"
     DO_ENDPOINT_URL = os.getenv("DO_ENDPOINT_URL", "")
     DO_SPACE_NAME = os.getenv("DO_SPACE_NAME", "")
     DO_SECRET_ACCESS_KEY = os.getenv("DO_SECRET_ACCESS_KEY", "")
