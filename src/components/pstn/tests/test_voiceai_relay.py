@@ -567,6 +567,46 @@ class TestStreamTokenAuth:
         assert await relay._TalkoVoiceaiRelay__mint_ticket() == "tick123"
 
 
+    @pytest.mark.asyncio
+    async def test_service_secret_mints_ticket_for_the_calls_partner(self, monkeypatch):
+        """With the service secret + a partner, the ticket comes from the service route (voiceai spec 0092)."""
+        from unittest.mock import MagicMock
+
+        import src.components.pstn.voiceai_relay as relay_mod
+        from src.components.pstn.voiceai_relay import TalkoVoiceaiRelay
+
+        seen = {}
+
+        class FakeResp:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"ok": True, "data": {"ticket": "svc-tick", "expires_in": 60}}
+
+        class FakeClient:
+            async def post(self, url, headers=None, json=None):
+                seen.update(url=url, headers=headers, json=json)
+                return FakeResp()
+
+        async def fake_pooled(timeout_seconds):
+            return FakeClient()
+
+        monkeypatch.setattr(relay_mod, "_pooled_http_client", fake_pooled)
+        relay = TalkoVoiceaiRelay(
+            ws_base_url="wss://voiceai.local",
+            api_base_url="https://voiceai.local/api/v1",
+            api_key="",
+            logger=MagicMock(),
+            service_secret="s3cret",
+            partner_id="partner-1",
+        )
+        assert await relay._TalkoVoiceaiRelay__mint_ticket() == "svc-tick"
+        assert seen["url"].endswith("/talko/service/ws-ticket")
+        assert seen["headers"] == {"X-Talko-Service-Secret": "s3cret"}
+        assert seen["json"] == {"partner_id": "partner-1"}
+
+
 class TestTeardownRace:
     @pytest.mark.asyncio
     async def test_trailing_tata_frame_after_voiceai_close_does_not_raise(self):

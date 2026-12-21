@@ -259,12 +259,12 @@ class TalkoPSTNBridgeService:
     @staticmethod
     def _voiceai_configured() -> bool:
         """True when the voiceai trunk env (WS + ticket API) is provisioned."""
-        return bool(TalkoENV.VOICEAI_WS_BASE_URL and TalkoENV.VOICEAI_API_KEY)
+        return bool(TalkoENV.VOICEAI_WS_BASE_URL and (TalkoENV.VOICEAI_API_KEY or TalkoENV.VOICEAI_SERVICE_SECRET))
 
     @staticmethod
     def _voiceai_resolve_configured() -> bool:
         """True when the engine DID-resolve API can be called."""
-        return bool(TalkoENV.VOICEAI_API_BASE_URL and TalkoENV.VOICEAI_API_KEY)
+        return bool(TalkoENV.VOICEAI_API_BASE_URL and (TalkoENV.VOICEAI_API_KEY or TalkoENV.VOICEAI_SERVICE_SECRET))
 
     @staticmethod
     def _normalize_voiceai_did_digits(did_number: str) -> str:
@@ -385,15 +385,22 @@ class TalkoPSTNBridgeService:
         dynamic inbound); legacy rows without them return None there.
         """
         base = (TalkoENV.VOICEAI_API_BASE_URL or "").rstrip("/")
-        if not base or not TalkoENV.VOICEAI_API_KEY:
+        secret = TalkoENV.VOICEAI_SERVICE_SECRET
+        if not base or not (secret or TalkoENV.VOICEAI_API_KEY):
             return True, None, None, None
-        url = f"{base}/phone-numbers/resolve"
+        if secret:
+            # Service credential: resolves across tenants, no per-partner key needed (spec 0092).
+            url = f"{base}/talko/service/resolve"
+            headers = {"X-Talko-Service-Secret": secret}
+        else:
+            url = f"{base}/phone-numbers/resolve"
+            headers = {"Authorization": f"Bearer {TalkoENV.VOICEAI_API_KEY}"}
         timeout = float(getattr(TalkoENV, "VOICEAI_DID_RESOLVE_TIMEOUT_SECONDS", 0.3) or 0.3)
         try:
             resp = await self.__http_client.get(
                 url,
                 params={"number": did_number},
-                headers={"Authorization": f"Bearer {TalkoENV.VOICEAI_API_KEY}"},
+                headers=headers,
                 timeout=timeout,
             )
             if resp.status_code == 200:
@@ -506,6 +513,8 @@ class TalkoPSTNBridgeService:
                 ws_base_url=TalkoENV.VOICEAI_WS_BASE_URL,
                 api_base_url=TalkoENV.VOICEAI_API_BASE_URL,
                 api_key=TalkoENV.VOICEAI_API_KEY,
+                service_secret=TalkoENV.VOICEAI_SERVICE_SECRET,
+                partner_id=getattr(ctx, "partner_id", None),
                 logger=self.__logger,
                 ticket_timeout_seconds=TalkoENV.VOICEAI_WS_TICKET_TIMEOUT_SECONDS,
                 connect_timeout_seconds=TalkoENV.VOICEAI_WS_CONNECT_TIMEOUT_SECONDS,
