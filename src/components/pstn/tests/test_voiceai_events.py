@@ -99,3 +99,47 @@ class TestParseFromVoiceai:
         snapshot = copy.deepcopy(event)
         forward_to_voiceai(event)
         assert event == snapshot
+
+
+class TestWithCallParameters:
+    def test_adds_only_the_two_whitelisted_values_as_strings(self):
+        from src.components.pstn.voiceai_events import with_call_parameters
+
+        event = _tata_start()
+        out = with_call_parameters(
+            event, {"external_ref": "att_1-A", "max_call_duration_seconds": 120, "voiceai_agent_id": "x", "cdr_id": "c"}
+        )
+        assert out["start"]["customParameters"] == {"external_ref": "att_1-A", "max_call_duration_seconds": "120"}
+        assert "customParameters" not in event["start"]  # input untouched
+        assert out["start"]["callSid"] == event["start"]["callSid"]
+
+    def test_nothing_to_add_returns_the_event_unchanged(self):
+        from src.components.pstn.voiceai_events import with_call_parameters
+
+        event = _tata_start()
+        for ctx in (None, {}, "x", {"voiceai_agent_id": "a"}):
+            assert with_call_parameters(event, ctx) is event
+
+    def test_invalid_values_are_dropped(self):
+        from src.components.pstn.voiceai_events import with_call_parameters
+
+        event = _tata_start()
+        bad = {"external_ref": "bad ref!", "max_call_duration_seconds": True}
+        assert with_call_parameters(event, bad) is event
+        for cap in (0, -1, 100000, "60", 1.5):
+            assert with_call_parameters(event, {"max_call_duration_seconds": cap}) is event
+        assert with_call_parameters(event, {"external_ref": "a" * 65}) is event
+
+    def test_event_without_a_start_envelope_is_left_alone(self):
+        from src.components.pstn.voiceai_events import with_call_parameters
+
+        media = {"event": "media", "media": {"payload": "AA=="}}
+        assert with_call_parameters(media, {"external_ref": "a"}) is media
+
+    def test_existing_custom_parameters_are_kept(self):
+        from src.components.pstn.voiceai_events import with_call_parameters
+
+        event = _tata_start()
+        event["start"]["customParameters"] = {"keep": "me"}
+        out = with_call_parameters(event, {"external_ref": "r1"})
+        assert out["start"]["customParameters"] == {"keep": "me", "external_ref": "r1"}

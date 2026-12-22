@@ -23,10 +23,37 @@ verbatim so voiceai's playout-ack tracking keeps working.
 import base64
 import copy
 import json
+import re
 from typing import Any
 
 # 20 ms of mulaw @ 8kHz per chunk — matches Tata's chunk counter semantics.
 CHUNK_DURATION_MS = 20
+
+
+_EXTERNAL_REF = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+MAX_CALL_SECONDS_LIMIT = 99999
+
+
+def with_call_parameters(event: dict[str, Any], context_data: Any) -> dict[str, Any]:
+    """The start event plus `start.customParameters` carrying the two call values the engine may use.
+
+    Whitelisted and validated: `external_ref` (the caller's correlation id) and `max_call_duration_seconds`,
+    both sent as strings (the Twilio Media Streams convention). Anything else in the call context stays
+    on Talko's side. Returns the event itself when there is nothing to add; never mutates its input.
+    """
+    if not isinstance(context_data, dict) or not isinstance(event.get("start"), dict):
+        return event
+    params: dict[str, str] = {}
+    ref = context_data.get("external_ref")
+    if isinstance(ref, str) and _EXTERNAL_REF.match(ref):
+        params["external_ref"] = ref
+    cap = context_data.get("max_call_duration_seconds")
+    if isinstance(cap, int) and not isinstance(cap, bool) and 0 < cap <= MAX_CALL_SECONDS_LIMIT:
+        params["max_call_duration_seconds"] = str(cap)
+    if not params:
+        return event
+    start = {**event["start"], "customParameters": {**(event["start"].get("customParameters") or {}), **params}}
+    return {**event, "start": start}
 
 
 def forward_to_voiceai(event: dict[str, Any], chunk_hint: int = 0) -> str | None:

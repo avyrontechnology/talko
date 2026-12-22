@@ -42,7 +42,7 @@ import httpx
 
 from src.components.pstn.dto import TalkoCallContext
 from src.components.pstn.providers.base import TalkoAbstractPSTNProvider
-from src.components.pstn.voiceai_events import forward_to_voiceai, parse_from_voiceai
+from src.components.pstn.voiceai_events import forward_to_voiceai, parse_from_voiceai, with_call_parameters
 from src.core.environment import TalkoENV
 
 # Mirror of voiceai.platform.stream_token (same algorithm, stdlib only):
@@ -326,7 +326,7 @@ class TalkoVoiceaiRelay:
         last_ingress_chunk: int | None = None
         ingress_stats["missing_frames"] = 0
         try:
-            await self.__send_voiceai(vws, json.dumps(start_event), sid)
+            await self.__send_voiceai(vws, json.dumps(with_call_parameters(start_event, ctx.context_data)), sid)
             pump = asyncio.create_task(
                 self.__pump_voiceai_to_tata(
                     vws,
