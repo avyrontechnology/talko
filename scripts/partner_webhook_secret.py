@@ -30,6 +30,7 @@ async def main(argv: list[str]) -> int:
         print(USAGE, file=sys.stderr)
         return 2
     command, partner_id = argv[1], argv[2]
+    TalkoServiceLogger.get_logger()  # sets up the shared logger; services log through it
     logger = TalkoServiceLogger()
     repository = TalkoPartnerWebhookRepository(db_manager=TalkoDocDatabaseSessionManager(logger=logger), logger=logger)
     cipher = TalkoWebhookSecretCipher(TalkoENV.WEBHOOK_SECRET_MASTER_KEY)
