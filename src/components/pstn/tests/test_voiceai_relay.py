@@ -109,6 +109,17 @@ def make_relay(vws, ticket="tick", logger=None, **kwargs):
 
 class TestVoiceaiRelayOutbound:
     @pytest.mark.asyncio
+    async def test_start_event_carries_the_call_context_to_the_engine(self):
+        vws = FakeVoiceaiSocket([])
+        tata = FakeTataWs()
+        relay = make_relay(vws)
+        start = {"event": "start", "streamSid": "MZ123", "start": {"callSid": "CA123", "streamSid": "MZ123"}}
+        stop = json.dumps({"event": "stop", "streamSid": "MZ123", "stop": {"reason": "hangup"}})
+        ctx = make_ctx(context_data={"external_ref": "att-7", "max_call_duration_seconds": 90, "cdr_id": "secret"})
+        await relay.run(tata, TalkoTataTeleProvider(), ctx, start, fake_raw_events([stop]), "agent_1")
+        assert vws.sent[0]["start"]["customParameters"] == {"external_ref": "att-7", "max_call_duration_seconds": "90"}
+
+    @pytest.mark.asyncio
     async def test_full_call_flow(self):
         """Tata start+media+stop; voiceai media+mark.
 
