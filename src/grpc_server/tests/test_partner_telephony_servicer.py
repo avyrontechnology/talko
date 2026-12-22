@@ -68,6 +68,7 @@ def make_container(
         if ai_agent_dids is not None
         else [{"did_number": "917965263087", "status": "available"}]
     )
+    container.cdr_repository.return_value.find_cdr_by_external_ref = AsyncMock(return_value=None)
     return container
 
 
@@ -294,3 +295,46 @@ class TestListAiAgentDids:
         assert resp.dids[0].did_number == "917965263087"
         assert resp.dids[0].partner_id == "p-1"
         container.did_service.return_value.list_ai_agent_dids.assert_awaited_once_with("p-1")
+
+
+class TestGetCallByRef:
+    @pytest.mark.asyncio
+    async def test_unknown_ref_is_not_found(self, servicer_client):
+        stub, _ = servicer_client
+        resp = await stub.GetCallByRef(
+            partner_telephony_pb2.GetCallByRefRequest(partner_id="p-1", external_ref="att-1"), metadata=_md()
+        )
+        assert resp.found is False and resp.finished is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status", "finished"),
+        [("answered", True), ("missed", True), ("initiated", False), ("in-progress", False), ("not connected", False)],
+    )
+    async def test_only_final_statuses_are_finished_and_the_lookup_is_partner_scoped(
+        self, servicer_client, status, finished
+    ):
+        stub, container = servicer_client
+        container.cdr_repository.return_value.find_cdr_by_external_ref.return_value = {
+            "call_id": "c1",
+            "call_status": status,
+            "talk_time": 42,
+            "total_call_duration": 50,
+            "call_recording": "https://rec/x.mp3",
+        }
+        resp = await stub.GetCallByRef(
+            partner_telephony_pb2.GetCallByRefRequest(partner_id="p-1", external_ref="att-1"), metadata=_md()
+        )
+        assert (resp.found, resp.finished, resp.call_status, resp.talk_time) == (True, finished, status, 42)
+        assert resp.call_recording == "https://rec/x.mp3"
+        container.cdr_repository.return_value.find_cdr_by_external_ref.assert_awaited_with("p-1", "att-1")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("partner", "ref"), [("", "att-1"), ("p-1", ""), ("p-1", "bad ref!")])
+    async def test_rejects_missing_partner_or_malformed_ref(self, servicer_client, partner, ref):
+        stub, _ = servicer_client
+        with pytest.raises(grpc.aio.AioRpcError) as exc:
+            await stub.GetCallByRef(
+                partner_telephony_pb2.GetCallByRefRequest(partner_id=partner, external_ref=ref), metadata=_md()
+            )
+        assert exc.value.code() == grpc.StatusCode.INVALID_ARGUMENT
