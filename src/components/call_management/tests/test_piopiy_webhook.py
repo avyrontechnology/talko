@@ -169,3 +169,70 @@ class TestPiopiyWebhookHandler:
 
         assert result["call_id"] == "call-abc"
         call_repository.get_cdr_by_call_id_or_uuid.assert_awaited_with("call-abc", None)
+
+
+_PUBLISH_PATH = "src.components.partner_webhook.tasks.deliver_webhook_event"
+
+
+def _cdr(**over):
+    base = {
+        "_id": "cdr-1", "call_id": "req-123", "partner_id": 101, "customer": "919876543210",
+        "call_status": "initiated", "external_ref": "att-1",
+    }
+    return {**base, **over}
+
+
+@pytest.mark.asyncio
+class TestPiopiyPartnerWebhook:
+    async def test_first_final_delivery_queues_one_signed_event_with_the_attempt_ref(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr()
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            await handler.process_webhook({"request_id": "req-123", "leg": "a", "duration": 42, "status": "answered"})
+        deliver.apply_async.assert_called_once()
+        kwargs = deliver.apply_async.call_args.kwargs["kwargs"]
+        assert kwargs["partner_id"] == 101 and kwargs["event_type"] == "call.completed"
+        assert kwargs["payload"]["external_ref"] == "att-1"
+        assert kwargs["payload"]["talk_time"] == 42
+
+    async def test_missed_call_is_pushed_too(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr()
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            await handler.process_webhook({"request_id": "req-123", "leg": "a", "duration": 0})
+        deliver.apply_async.assert_called_once()
+
+    async def test_a_later_leg_of_an_already_final_call_sends_nothing(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr(call_status="answered")
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            await handler.process_webhook({"request_id": "req-123", "leg": "ai", "recording": {"enabled": True, "file_url": "u"}})
+        deliver.apply_async.assert_not_called()
+
+    async def test_no_partner_sends_nothing(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr(partner_id=None)
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            await handler.process_webhook({"request_id": "req-123", "leg": "a", "duration": 42, "status": "answered"})
+        deliver.apply_async.assert_not_called()
+
+    async def test_a_queueing_failure_never_fails_the_vendor_webhook(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr()
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            deliver.apply_async.side_effect = RuntimeError("broker down")
+            result = await handler.process_webhook({"request_id": "req-123", "leg": "a", "duration": 42, "status": "answered"})
+        assert result["status"] == "success"
+
+    async def test_api_polled_payloads_never_publish(self):
+        handler, repo = _make_handler()
+        repo.get_cdr_by_call_id_or_uuid.return_value = _cdr()
+        repo.update_cdr.return_value = True
+        with patch(_PUBLISH_PATH) as deliver:
+            await handler.process_cdr_api_payload({"request_id": "req-123", "duration": 42, "status": "answered"}, "req-123")
+        deliver.apply_async.assert_not_called()

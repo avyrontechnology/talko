@@ -41,6 +41,7 @@ from typing import Any
 from src.components.call_management.constant import API, WEBHOOK
 from src.components.call_management.handlers.webhook_base_handler import TalkoWebhookHandler
 from src.components.call_management.messages import WEBHOOK_PAYLOAD_MISSING
+from src.components.partner_webhook.publisher import publish_call_completed
 from src.exceptions import TalkoBadRequestError
 
 _LIKELY_STATUS_KEYS = ("status", "call_status", "event")
@@ -125,6 +126,9 @@ class TalkoPiopiyWebhookHandler(TalkoWebhookHandler):
                         "call_date_time": self._extract_call_date_time(payload, cdr),
                     }
                 )
+                # Push the signed partner webhook (campaign engines learn the result at once). Fires
+                # only on the delivery that first makes the call final, so extra legs send nothing.
+                publish_call_completed(partner_id, cdr, updates, self.logger)
 
         return {"status": "success", "call_id": str(identifier or ""), "updated": "true" if modified else "false"}
 
