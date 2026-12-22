@@ -1,6 +1,5 @@
 import re
 from typing import Any
-from uuid import uuid4
 
 from src.components.analytics.constants import INBOUND
 from src.components.call_management.constant import (
@@ -18,7 +17,6 @@ from src.components.call_management.messages import (
 )
 from src.components.call_management.repository import TalkoCallRepository
 from src.components.cdr.entity_fields import derive_entity_fields
-from src.components.cdr.helper import TalkoCommonCDRHelper
 from src.components.partner_webhook.publisher import publish_call_completed
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
