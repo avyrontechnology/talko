@@ -63,6 +63,11 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
                 context_data={
                     "voiceai_agent_id": request.voiceai_agent_id,
                     **({"external_ref": external_ref} if external_ref else {}),
+                    **(
+                        {"max_call_duration_seconds": request.max_call_seconds}
+                        if request.HasField("max_call_seconds") and request.max_call_seconds > 0
+                        else {}
+                    ),
                 },
             )
             call_service = await _resolve(self.__container.call_service)
