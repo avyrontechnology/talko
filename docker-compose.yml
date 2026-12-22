@@ -73,6 +73,14 @@ services:
     # the caller just drops and has to redial.
     command: poetry run python -m src.components.pstn.providers.piopiy.worker
     restart: on-failure
+    # No HTTP server here, so the image's web health check can never pass. The worker touches this file every
+    # 10 s from the event loop that serves every account; a stale file means it is hung or gone.
+    healthcheck:
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(stat -c %Y /tmp/piopiy_worker_heartbeat) )) -lt 45"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
     volumes:
       - .:/talko-service
     env_file:
