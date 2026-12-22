@@ -52,6 +52,7 @@ from pipecat.transports.livekit.transport import LiveKitParams
 from pipecat_piopiy import PiopiyCall, PiopiyCallControl, PiopiyRunner
 
 from src.components.pstn.providers.piopiy.handler import TalkoPiopiyCallChannel, TalkoPiopiyProvider
+from src.components.pstn.providers.piopiy.heartbeat import beat_forever
 from src.core.environment import TalkoENV
 from src.utils.enums import TalkoVendorType
 from src.utils.phone_number_utils import normalize_phone_number
@@ -466,7 +467,11 @@ async def _async_main() -> None:
         )
 
     logger.info("[PiopiyBridge] serving {} Piopiy account(s) concurrently".format(len(runners)))
-    await asyncio.gather(*(runner.serve(bot) for runner in runners))
+    heartbeat = asyncio.create_task(beat_forever(), name="piopiy_heartbeat")  # health check reads its file's age
+    try:
+        await asyncio.gather(*(runner.serve(bot) for runner in runners))
+    finally:
+        heartbeat.cancel()
 
 
 if __name__ == "__main__":
