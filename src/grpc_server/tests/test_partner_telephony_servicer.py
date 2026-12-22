@@ -145,6 +145,22 @@ class TestPlaceCall:
         assert passed.context_data == {"voiceai_agent_id": "agent-1", "external_ref": "att_01-AB"}
 
     @pytest.mark.asyncio
+    async def test_max_call_seconds_is_passed_as_max_call_duration_seconds(self, servicer_client):
+        stub, container = servicer_client
+        await stub.PlaceCall(
+            partner_telephony_pb2.PlaceCallRequest(
+                talko_api_key="tkp_live_abc",
+                to_number="919812345678",
+                dedicated_did="917900000000",
+                voiceai_agent_id="agent-1",
+                max_call_seconds=120,
+            ),
+            metadata=_md(),
+        )
+        passed = container.call_service.resolved.initiate_call.call_args[0][0]
+        assert passed.context_data == {"voiceai_agent_id": "agent-1", "max_call_duration_seconds": 120}
+
+    @pytest.mark.asyncio
     async def test_without_external_ref_context_data_is_unchanged(self, servicer_client):
         stub, container = servicer_client
         await stub.PlaceCall(
