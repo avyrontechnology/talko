@@ -1,6 +1,5 @@
 import re
 from typing import Any
-from uuid import uuid4
 
 from src.components.analytics.constants import INBOUND
 from src.components.call_management.constant import (
@@ -18,7 +17,7 @@ from src.components.call_management.messages import (
 )
 from src.components.call_management.repository import TalkoCallRepository
 from src.components.cdr.entity_fields import derive_entity_fields
-from src.components.cdr.helper import TalkoCommonCDRHelper
+from src.components.partner_webhook.publisher import publish_call_completed
 from src.exceptions import TalkoBadRequestError, TalkoResourceNotFound
 from src.loggers.talko_service_logger import TalkoServiceLogger
 from src.utils.datetime_util import TalkoDateTimeUtil
@@ -405,24 +404,7 @@ class TalkoTataTeleWebhookHandler(TalkoWebhookHandler):
                 # delivery failure must never surface as a failure of this
                 # webhook. Local import avoids pulling the Celery task
                 # module into every import of this handler.
-                call_status = updates.get("call_status")
-                if partner_id and call_status in ("answered", "missed"):
-                    from src.components.partner_webhook.tasks import (
-                        deliver_webhook_event,
-                    )
-
-                    deliver_webhook_event.apply_async(
-                        kwargs={
-                            "partner_id": partner_id,
-                            "event_type": "call.completed",
-                            "event_id": str(uuid4()),
-                            "payload": {
-                                **TalkoCommonCDRHelper.create_filtered_cdr({**cdr, **updates}, self.logger),
-                                # Echo the caller's PlaceCall.external_ref (None for non-campaign calls).
-                                "external_ref": cdr.get("external_ref"),
-                            },
-                        }
-                    )
+                publish_call_completed(partner_id, cdr, updates, self.logger)
 
                 if updates.get("call_status") == "missed" and cdr.get("action") == "inbound":
                     await self._maybe_schedule_missed_call_callback(cdr)
