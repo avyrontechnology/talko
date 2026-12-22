@@ -244,3 +244,43 @@ class TestCDRRepositoryCustomFields:
         with pytest.raises(Exception, match="update failed"):
             await repo.set_custom_field_values("call-1", {"x": 1}, 123)
         assert "update failed" in mock_logger.error.call_args[0][0]
+
+
+@pytest.mark.asyncio
+class TestCDRIndexes:
+    @staticmethod
+    def _repo(create_index):
+        mock_db_manager = MagicMock()
+        mock_collection = MagicMock()
+        mock_collection.create_index = create_index
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__.return_value = mock_collection
+        mock_db_manager.collection.return_value = mock_cm
+        return TalkoCDRRepository(mock_db_manager, MagicMock(spec=TalkoServiceLogger)), mock_db_manager
+
+    async def test_creates_the_partner_external_ref_index_on_the_cdr_collection(self):
+        create_index = AsyncMock(return_value="partner_external_ref")
+        repo, db = self._repo(create_index)
+
+        assert await repo.ensure_indexes() == ["partner_external_ref"]
+
+        db.collection.assert_called_once_with("cdr")
+        create_index.assert_awaited_once_with([("partner_id", 1), ("external_ref", 1)], name="partner_external_ref")
+
+    async def test_the_index_is_not_unique_so_it_can_never_block_a_write_or_a_build(self):
+        create_index = AsyncMock(return_value="partner_external_ref")
+        repo, _ = self._repo(create_index)
+        await repo.ensure_indexes()
+        assert "unique" not in create_index.call_args.kwargs
+
+    async def test_running_it_twice_asks_for_the_same_index_both_times(self):
+        create_index = AsyncMock(return_value="partner_external_ref")
+        repo, _ = self._repo(create_index)
+        await repo.ensure_indexes()
+        await repo.ensure_indexes()
+        assert create_index.await_args_list[0] == create_index.await_args_list[1]
+
+    async def test_a_database_error_reaches_the_caller_so_startup_can_log_it(self):
+        repo, _ = self._repo(AsyncMock(side_effect=RuntimeError("not authorized")))
+        with pytest.raises(RuntimeError, match="not authorized"):
+            await repo.ensure_indexes()

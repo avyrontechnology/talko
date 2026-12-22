@@ -7,6 +7,10 @@ from src.components.common.types import PartnerId
 from src.core.doc_db import TalkoDocDatabaseSessionManager
 from src.loggers.talko_service_logger import TalkoServiceLogger
 
+#: Looked up by the engine as (partner_id, external_ref) for every campaign call it asks about.
+CDR_EXTERNAL_REF_INDEX = [("partner_id", 1), ("external_ref", 1)]
+CDR_EXTERNAL_REF_INDEX_NAME = "partner_external_ref"
+
 
 class TalkoCDRRepository:
     def __init__(self, db_manager: TalkoDocDatabaseSessionManager, logger: TalkoServiceLogger):
@@ -242,6 +246,16 @@ class TalkoCDRRepository:
         except Exception as e:
             self.__logger.error(f"Failed to update TalkoCDR: {str(e)}")
             raise
+
+    async def ensure_indexes(self) -> list[str]:
+        """Create the indexes the CDR lookups rely on. Safe to run repeatedly and from several processes.
+
+        `(partner_id, external_ref)` serves the engine's per-call outcome lookup (`find_cdr_by_external_ref`),
+        which would otherwise scan every CDR. Not unique: it must never block a build or a write.
+        """
+        async with self.__db_manager.collection(TalkoCDR.CollectionName.TalkoCDR) as collection:
+            name = await collection.create_index(CDR_EXTERNAL_REF_INDEX, name=CDR_EXTERNAL_REF_INDEX_NAME)
+        return [name]
 
     async def find_cdr_by_external_ref(self, partner_id: str, external_ref: str) -> dict[str, Any] | None:
         """Fetch one CDR by the caller's external_ref, scoped to the partner that owns it."""
