@@ -48,6 +48,12 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         health_state["mongodb"] = {"status": "unreachable", "error": str(e)}
 
+    try:
+        # Idempotent; a failure here must never stop the API from starting.
+        await container.cdr_repository().ensure_indexes()
+    except Exception as e:
+        health_state["indexes"] = {"status": "error", "error": str(e)}
+
     health_state["app"] = {"status": "ok"}
 
     grpc_server = await start_grpc_server(container)
