@@ -243,6 +243,24 @@ class TalkoCDRRepository:
             self.__logger.error(f"Failed to update TalkoCDR: {str(e)}")
             raise
 
+    async def find_cdr_by_external_ref(self, partner_id: str, external_ref: str) -> dict[str, Any] | None:
+        """Fetch one CDR by the caller's external_ref, scoped to the partner that owns it."""
+        try:
+            projection: dict[str, int] = {
+                "call_id": 1,
+                "call_status": 1,
+                "talk_time": 1,
+                "total_call_duration": 1,
+                "call_recording": 1,
+                "hangup_cause": 1,
+                "hangup_by": 1,
+            }
+            async with self.__db_manager.collection(TalkoCDR.CollectionName.TalkoCDR) as collection:
+                return await collection.find_one({"partner_id": partner_id, "external_ref": external_ref}, projection)
+        except Exception as e:
+            self.__logger.error(f"Failed to fetch TalkoCDR by external_ref {external_ref}: {str(e)}")
+            raise
+
     async def find_cdr_by_call_id(self, call_id: str) -> dict[str, Any] | None:
         """
         Fetch a single TalkoCDR by call_id for the purpose of setting custom

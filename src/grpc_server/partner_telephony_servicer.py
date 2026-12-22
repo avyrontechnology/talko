@@ -32,6 +32,7 @@ async def _resolve(provider_call):
     return result
 
 
+FINAL_CALL_STATUSES = frozenset({"answered", "missed"})
 EXTERNAL_REF_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -80,6 +81,31 @@ class PartnerTelephonyServicer(partner_telephony_pb2_grpc.PartnerTelephonyServic
         except Exception as exc:
             logger.error(f"PlaceCall failed: {exc}")
             await context.abort(StatusCode.INTERNAL, "Call initiation failed.")
+
+    async def GetCallByRef(self, request, context):
+        """Read-only: one call's result by external_ref, scoped to the partner. `finished` is True only for final CDRs."""
+        if not request.partner_id or not EXTERNAL_REF_PATTERN.match(request.external_ref):
+            await context.abort(StatusCode.INVALID_ARGUMENT, "partner_id and a valid external_ref are required.")
+        try:
+            repository = await _resolve(self.__container.cdr_repository)
+            cdr = await repository.find_cdr_by_external_ref(request.partner_id, request.external_ref)
+            if not cdr:
+                return partner_telephony_pb2.GetCallByRefResponse(found=False)
+            status = str(cdr.get("call_status") or "")
+            return partner_telephony_pb2.GetCallByRefResponse(
+                found=True,
+                finished=status in FINAL_CALL_STATUSES,
+                call_id=str(cdr.get("call_id") or ""),
+                call_status=status,
+                talk_time=int(cdr.get("talk_time") or 0),
+                total_call_duration=int(cdr.get("total_call_duration") or 0),
+                call_recording=str(cdr.get("call_recording") or ""),
+                hangup_cause=str(cdr.get("hangup_cause") or ""),
+                hangup_by=str(cdr.get("hangup_by") or ""),
+            )
+        except Exception as exc:
+            logger.error(f"GetCallByRef failed: {exc}")
+            await context.abort(StatusCode.INTERNAL, "Call lookup failed.")
 
     async def ListDids(self, request, context):
         try:
